@@ -211,3 +211,95 @@ chỉ sao 15 PNG dưới
 `D:\NRO_Project\Assets\Resources\` lúc Unity đang Edit Mode/idle, rồi refresh asset.
 `backup-manifest.json` chứa SHA và kích thước bản cũ; `installation-manifest.json` chứa SHA
 bản đã lắp. Không cần và không được đụng `Small27083/27084` hay asset-lock khi rollback.
+
+## Review fix round 1/5 — khóa fail-open và làm lại đúng thứ tự
+
+### Acknowledge sai lệch lịch sử
+
+Giữ nguyên ghi nhận audit ở trên: **lần copy đầu tiên trong lịch sử đã xảy ra trước khi bản
+mirror backup nằm ở đúng đường repo**. Bản gốc khi đó có backup ngoài `Assets`, nên dữ liệu
+phục hồi không mất, nhưng thứ tự này vẫn lệch precondition của brief. Lần install idempotent
+cũ không thể sửa ngược lịch sử đó.
+
+Round này thêm rollback có kiểm soát, rồi chạy một chuỗi ghi mới theo đúng thứ tự:
+backup repo đã tồn tại và được verify 15/15 → state Unity live an toàn → rollback 15/15 →
+state Unity live an toàn lần nữa → fresh install 15/15 → refresh chính thức → verify 15/15.
+
+### RED review
+
+Test hồi quy được thêm trước code. Bản cũ đỏ đúng 13 ca:
+
+```text
+....FFFFFFFFFFFFF.                                                       [100%]
+13 failed, 5 passed in 6.70s
+```
+
+Các lỗi bị khóa: MCP `success:false` vẫn lọt; bốn cờ Unity thiếu/sai kiểu vẫn lọt;
+`--unity-state-file` dùng được cho install không-test; zoom sai pixel nhưng cùng cỡ vẫn lọt;
+verify không đọc installation manifest/không bắt target đổi; backup manifest không khóa
+Unity root; chưa có rollback an toàn.
+
+### GREEN và mutation
+
+Sau sửa, suite đầy đủ (thêm ca envelope thiếu key/sai kiểu/result có dữ liệu thừa và target
+installed bị mất):
+
+```text
+.......................                                                  [100%]
+23 passed in 8.22s
+```
+
+Bốn mutation độc lập đều bị test giết, rồi đã hoàn nguyên:
+
+```text
+# bỏ điều kiện envelope.success is True
+FAILED test_live_mcp_tu_choi_envelope_success_false
+assert 0 == 2
+
+# bỏ so pixel zoom với phép biến đổi canonical
+FAILED test_zoom_cung_co_nhung_sai_pixel_bi_tu_choi
+assert 0 == 2
+
+# bỏ so SHA target Unity với installation manifest + staging
+FAILED test_verify_tu_choi_target_installed_bi_doi_pixel
+assert 0 == 2
+
+# bỏ khóa unity_root trong backup manifest
+FAILED test_backup_manifest_phai_pin_dung_unity_root_tuyet_doi
+expected UI-DOT4-BACKUP-UNITY-ROOT, got UI-DOT4-INSTALLED-MISSING
+```
+
+Harness mới chỉ chấp nhận live MCP khi JSON envelope có `success` đúng boolean `true`,
+`data.result` đúng kiểu chuỗi và đúng chính xác `UI_DOT4_STATE=<một JSON object>`; cả bốn
+cờ phải hiện diện và có kiểu boolean. File state tĩnh chỉ được mở bằng `--test-mode` cùng
+contract fixture. Zoom/staging được so pixel với nguồn canonical và phép resize premultiplied;
+verify đọc đúng tập 15 record, SHA và cỡ trong installation manifest. Backup manifest pin
+đường Unity tuyệt đối; rollback kiểm state live và SHA backup trước khi ghi, rồi kiểm SHA/cỡ
+15 target sau phục hồi.
+
+### Chuỗi Unity thật sau GREEN
+
+Preflight live chỉ đọc:
+
+```text
+{"success":true,"message":"Code executed successfully.","data":{"result":"UI_DOT4_STATE={\"data_path\":\"D:/NRO_Project/Assets\",\"is_playing\":false,\"is_playing_or_will_change\":false,\"is_compiling\":false,\"is_updating\":false}","compiler":"codedom"}}
+UI-DOT4-VERIFIED count=15
+```
+
+Chuỗi write mới, mỗi action tự gọi lại state live:
+
+```text
+UI-DOT4-ROLLED-BACK count=15
+UI-DOT4-INSTALLED count=15
+{"success":true,"message":"Refresh requested.","data":{"refresh_triggered":true,"compile_requested":false,"resulting_state":"idle"}}
+UI-DOT4-VERIFIED count=15
+```
+
+`installation-manifest.json` mới có `installed_at_utc=2026-09-08T04:59:31.558819+00:00`;
+15 SHA installed không đổi so với bảng phía trên. Tám hash `Small27083/27084` sau chuỗi
+khớp toàn bộ bảng bảo vệ phía trên. Hash asset-lock sau chuỗi vẫn là
+`33097c29a89f41bc64b282984185a6d4986a473e86e5f21d4f241aa63cdd4cbf`.
+
+Không Play/login/server và không tạo screenshot mới trong round này. Vì vậy kết luận vẫn là
+**BLOCKED riêng bằng chứng HUD trong game**; ảnh popup/button thật cũ vẫn hợp lệ, không được
+nâng trạng thái HUD thành PASS.

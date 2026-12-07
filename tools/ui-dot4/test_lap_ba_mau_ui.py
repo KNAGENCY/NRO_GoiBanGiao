@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 
@@ -82,9 +83,10 @@ def _fixture(tmp_path: Path) -> dict[str, Path]:
     }
 
 
-def _run(fx: dict[str, Path], action: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [
+def _run(
+    fx: dict[str, Path], action: str, *, test_mode: bool = True
+) -> subprocess.CompletedProcess[str]:
+    command = [
             sys.executable,
             str(SCRIPT),
             action,
@@ -102,6 +104,49 @@ def _run(fx: dict[str, Path], action: str) -> subprocess.CompletedProcess[str]:
             str(fx["contract"]),
             "--unity-state-file",
             str(fx["state"]),
+        ]
+    if test_mode:
+        command.append("--test-mode")
+    return subprocess.run(
+        command,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=False,
+    )
+
+
+def _run_live(
+    fx: dict[str, Path], action: str, envelope: dict
+) -> subprocess.CompletedProcess[str]:
+    bridge = fx["source"].parent / "fake_unity_bridge.py"
+    bridge.write_text(
+        "import json\n"
+        f"envelope = {envelope!r}\n"
+        "print(json.dumps(envelope))\n",
+        encoding="utf-8",
+    )
+    return subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            action,
+            "--source-root",
+            str(fx["source"]),
+            "--zoom-root",
+            str(fx["zoom"]),
+            "--unity-root",
+            str(fx["unity"]),
+            "--backup-root",
+            str(fx["backup"]),
+            "--staging-root",
+            str(fx["staging"]),
+            "--contract",
+            str(fx["contract"]),
+            "--unity-bridge",
+            str(bridge),
+            "--unity-state-code",
+            str(fx["source"].parent / "state.cs"),
         ],
         text=True,
         encoding="utf-8",
@@ -197,6 +242,243 @@ def test_doc_duoc_state_tu_lop_boc_json_cua_mcp_moi(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "UI-DOT4-BACKUP-CREATED count=15" in result.stdout
+
+
+def test_live_mcp_tu_choi_envelope_success_false(tmp_path: Path) -> None:
+    """Bắt đột biến tin data.result dù MCP báo chính lời gọi đã thất bại."""
+    fx = _fixture(tmp_path)
+    state = json.loads(fx["state"].read_text(encoding="utf-8"))
+    result = _run_live(
+        fx,
+        "backup",
+        {
+            "success": False,
+            "data": {"result": "UI_DOT4_STATE=" + json.dumps(state)},
+        },
+    )
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-MCP-ENVELOPE" in result.stdout
+    assert not fx["backup"].exists()
+
+
+@pytest.mark.parametrize(
+    "envelope",
+    [
+        {"data": {"result": "UI_DOT4_STATE={}"}},
+        {"success": True, "data": {"wrong_key": "UI_DOT4_STATE={}"}},
+        {"success": True, "data": {"result": False}},
+    ],
+)
+def test_live_mcp_tu_choi_envelope_thieu_key_hoac_sai_kieu(
+    tmp_path: Path, envelope: dict
+) -> None:
+    """Khóa đủ success/data/result và result bắt buộc là chuỗi."""
+    fx = _fixture(tmp_path)
+
+    result = _run_live(fx, "backup", envelope)
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-MCP-ENVELOPE" in result.stdout
+    assert not fx["backup"].exists()
+
+
+def test_live_mcp_tu_choi_result_co_du_lieu_thua(tmp_path: Path) -> None:
+    """Khóa data.result đúng chính xác marker + một JSON state, không nhận log ghép thêm."""
+    fx = _fixture(tmp_path)
+    state = json.loads(fx["state"].read_text(encoding="utf-8"))
+
+    result = _run_live(
+        fx,
+        "backup",
+        {
+            "success": True,
+            "data": {"result": "UI_DOT4_STATE=" + json.dumps(state) + "\nnoise"},
+        },
+    )
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-STATE-INVALID" in result.stdout
+    assert not fx["backup"].exists()
+
+
+@pytest.mark.parametrize(
+    ("field", "bad_value"),
+    [
+        ("is_playing", None),
+        ("is_playing_or_will_change", 0),
+        ("is_compiling", "false"),
+        ("is_updating", None),
+    ],
+)
+def test_unity_state_bat_buoc_du_bon_co_bool(
+    tmp_path: Path, field: str, bad_value: object
+) -> None:
+    """Bắt fail-open do thiếu cờ hoặc nhận 0/chuỗi thay cho bool thật."""
+    fx = _fixture(tmp_path)
+    state = json.loads(fx["state"].read_text(encoding="utf-8"))
+    if bad_value is None:
+        del state[field]
+    else:
+        state[field] = bad_value
+    fx["state"].write_text(json.dumps(state), encoding="utf-8")
+
+    result = _run(fx, "backup")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-STATE-FLAGS" in result.stdout
+    assert not fx["backup"].exists()
+
+
+def test_unity_state_file_khong_duoc_dung_nhu_cong_production(tmp_path: Path) -> None:
+    """Bắt đường tắt dùng file state tĩnh cho một lần install thật."""
+    fx = _fixture(tmp_path)
+    result = _run(fx, "install", test_mode=False)
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-STATE-TEST-ONLY" in result.stdout
+
+
+def test_zoom_cung_co_nhung_sai_pixel_bi_tu_choi(tmp_path: Path) -> None:
+    """Bắt payload zoom cũ/hỏng vẫn lọt vì validator chỉ nhìn kích thước."""
+    fx = _fixture(tmp_path)
+    path = fx["zoom"] / "x2" / "ui_hud_khung_trai_x2.png"
+    with Image.open(path).convert("RGBA") as image:
+        image.putpixel((0, 0), (255, 0, 255, 255))
+        image.save(path)
+
+    result = _run(fx, "stage")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-ZOOM-CONTENT" in result.stdout
+    assert not fx["staging"].exists()
+
+
+def test_verify_tu_choi_target_installed_bi_doi_pixel(tmp_path: Path) -> None:
+    """Bắt verify xanh giả khi Unity target không còn khớp installation manifest."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    target = (
+        fx["unity"]
+        / "Assets/Resources/res/x2/mainimage/myTexture2dimgPopup.png"
+    )
+    with Image.open(target).convert("RGBA") as image:
+        image.putpixel((0, 0), (1, 99, 3, 255))
+        image.save(target)
+
+    result = _run(fx, "verify")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-INSTALLED-SHA" in result.stdout
+
+
+def test_verify_tu_choi_target_installed_bi_thieu(tmp_path: Path) -> None:
+    """Bắt target thuộc tập 15 file bị mất sau install."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    target = fx["unity"] / "Assets/Resources/res/x3/mainimage/btn0right.png"
+    target.unlink()
+
+    result = _run(fx, "verify")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-INSTALLED-MISSING" in result.stdout
+
+
+@pytest.mark.parametrize("mutation", ["missing", "extra"])
+def test_verify_tu_choi_install_manifest_thieu_hoac_thua_target(
+    tmp_path: Path, mutation: str
+) -> None:
+    """Bắt manifest không còn là tập đúng 15 target canonical."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    path = fx["backup"] / "installation-manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if mutation == "missing":
+        manifest["files"].pop()
+    else:
+        manifest["files"].append(
+            {
+                "relative_path": "Assets/Resources/res/x4/mainimage/extra.png",
+                "installed_sha256": "0" * 64,
+                "size": [1, 1],
+            }
+        )
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = _run(fx, "verify")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-INSTALLED-TARGETS" in result.stdout
+
+
+def test_backup_manifest_phai_pin_dung_unity_root_tuyet_doi(tmp_path: Path) -> None:
+    """Bắt dùng backup hợp lệ về byte nhưng thuộc snapshot/project khác."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    path = fx["backup"] / "backup-manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["unity_root"] = str((tmp_path / "unity-khac").resolve())
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = _run(fx, "verify")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-BACKUP-UNITY-ROOT" in result.stdout
+
+
+def test_rollback_phuc_hoi_dung_15_target(tmp_path: Path) -> None:
+    """Bắt rollback thiếu hành vi khôi phục byte cũ sau một install hợp lệ."""
+    fx = _fixture(tmp_path)
+    original = {
+        path.relative_to(fx["unity"]): _sha(path)
+        for path in fx["unity"].rglob("*.png")
+    }
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "UI-DOT4-ROLLED-BACK count=15" in result.stdout
+    assert original == {
+        path.relative_to(fx["unity"]): _sha(path)
+        for path in fx["unity"].rglob("*.png")
+    }
+
+
+def test_rollback_tu_choi_unity_play_va_backup_hong(tmp_path: Path) -> None:
+    """Bắt rollback ghi khi Unity Play hoặc khi bản phục hồi sai SHA."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "backup").returncode == 0
+    state = json.loads(fx["state"].read_text(encoding="utf-8"))
+    state["is_playing"] = True
+    fx["state"].write_text(json.dumps(state), encoding="utf-8")
+
+    playing = _run(fx, "rollback")
+
+    assert playing.returncode == 2
+    assert "UI-DOT4-UNITY-PLAYING" in playing.stdout
+
+    state["is_playing"] = False
+    fx["state"].write_text(json.dumps(state), encoding="utf-8")
+    backup_file = next((fx["backup"] / "Assets").rglob("*.png"))
+    with Image.open(backup_file).convert("RGBA") as image:
+        image.putpixel((0, 0), (99, 88, 77, 255))
+        image.save(backup_file)
+
+    corrupt = _run(fx, "rollback")
+
+    assert corrupt.returncode == 2
+    assert "UI-DOT4-BACKUP-SHA" in corrupt.stdout
 
 
 def test_backup_stage_install_dung_15_target_va_khong_tao_x1(tmp_path: Path) -> None:

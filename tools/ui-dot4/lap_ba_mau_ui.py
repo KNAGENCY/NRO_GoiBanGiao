@@ -115,6 +115,8 @@ def verify_sources(source_root: Path, contract: dict) -> None:
 
 def load_unity_state(args: argparse.Namespace) -> dict:
     if args.unity_state_file:
+        if not args.test_mode or args.contract is None:
+            raise PreflightError("UI-DOT4-UNITY-STATE-TEST-ONLY")
         try:
             return json.loads(args.unity_state_file.read_text(encoding="utf-8"))
         except Exception as error:
@@ -135,25 +137,40 @@ def load_unity_state(args: argparse.Namespace) -> dict:
             f"UI-DOT4-UNITY-MCP-UNAVAILABLE exit={result.returncode} {result.stdout}{result.stderr}"
         )
     marker = "UI_DOT4_STATE="
-    mcp_text = result.stdout.strip()
     try:
-        envelope = json.loads(mcp_text)
-        wrapped_result = envelope.get("data", {}).get("result")
-        if isinstance(wrapped_result, str):
-            mcp_text = wrapped_result
-    except (json.JSONDecodeError, AttributeError):
-        pass
-    start = mcp_text.find(marker)
-    if start < 0:
-        raise PreflightError(f"UI-DOT4-UNITY-STATE-INVALID raw={result.stdout!r}")
-    raw = mcp_text[start + len(marker) :].splitlines()[0].strip()
+        envelope = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise PreflightError("UI-DOT4-UNITY-MCP-ENVELOPE invalid-json") from error
+    data = envelope.get("data") if isinstance(envelope, dict) else None
+    if (
+        not isinstance(envelope, dict)
+        or envelope.get("success") is not True
+        or not isinstance(data, dict)
+        or type(data.get("result")) is not str
+    ):
+        raise PreflightError("UI-DOT4-UNITY-MCP-ENVELOPE invalid-shape-or-success")
+    mcp_text = data["result"]
+    if not mcp_text.startswith(marker):
+        raise PreflightError("UI-DOT4-UNITY-STATE-INVALID marker")
+    raw = mcp_text[len(marker) :]
     try:
-        return json.loads(raw)
-    except Exception as error:
-        raise PreflightError(f"UI-DOT4-UNITY-STATE-INVALID raw={raw!r}") from error
+        state, end = json.JSONDecoder().raw_decode(raw)
+    except json.JSONDecodeError as error:
+        raise PreflightError("UI-DOT4-UNITY-STATE-INVALID json") from error
+    if raw[end:] or not isinstance(state, dict):
+        raise PreflightError("UI-DOT4-UNITY-STATE-INVALID trailing-or-shape")
+    return state
 
 
 def verify_unity_state(unity_root: Path, state: dict, contract: dict) -> None:
+    flags = (
+        "is_playing",
+        "is_playing_or_will_change",
+        "is_compiling",
+        "is_updating",
+    )
+    if not isinstance(state, dict) or any(type(state.get(flag)) is not bool for flag in flags):
+        raise PreflightError("UI-DOT4-UNITY-STATE-FLAGS require-four-bools")
     if state.get("is_playing") or state.get("is_playing_or_will_change"):
         raise PreflightError("UI-DOT4-UNITY-PLAYING")
     if state.get("is_compiling") or state.get("is_updating"):
@@ -174,7 +191,25 @@ def verify_unity_state(unity_root: Path, state: dict, contract: dict) -> None:
         )
 
 
-def verify_zoom_outputs(zoom_root: Path, contract: dict) -> None:
+def transformed_source(source_path: Path, wanted: tuple[int, int]) -> Image.Image:
+    with Image.open(source_path) as source:
+        return (
+            source.convert("RGBA")
+            .convert("RGBa")
+            .resize(wanted, Image.Resampling.LANCZOS)
+            .convert("RGBA")
+        )
+
+
+def same_pixels(path: Path, expected: Image.Image) -> bool:
+    try:
+        with Image.open(path).convert("RGBA") as actual:
+            return actual.size == expected.size and actual.tobytes() == expected.tobytes()
+    except Exception as error:
+        raise PreflightError(f"UI-DOT4-PNG-INVALID {path}: {error}") from error
+
+
+def verify_zoom_outputs(source_root: Path, zoom_root: Path, contract: dict) -> None:
     for name, expected in contract["sources"].items():
         for level in RATIOS:
             path = zoom_root / level / zoom_name(name, level)
@@ -186,10 +221,15 @@ def verify_zoom_outputs(zoom_root: Path, contract: dict) -> None:
                 raise PreflightError(
                     f"UI-DOT4-ZOOM-SIZE {path.name} actual={actual} expected={wanted}"
                 )
+            transformed = transformed_source(source_root / name, wanted)
+            if not same_pixels(path, transformed):
+                raise PreflightError(f"UI-DOT4-ZOOM-CONTENT {path}")
 
 
-def stage_outputs(zoom_root: Path, staging_root: Path, contract: dict) -> None:
-    verify_zoom_outputs(zoom_root, contract)
+def stage_outputs(
+    source_root: Path, zoom_root: Path, staging_root: Path, contract: dict
+) -> None:
+    verify_zoom_outputs(source_root, zoom_root, contract)
     for level in RUNTIME_LEVELS:
         output = staging_root / "Assets" / "Resources" / "res" / level / "mainimage"
         output.mkdir(parents=True, exist_ok=True)
@@ -220,7 +260,7 @@ def stage_outputs(zoom_root: Path, staging_root: Path, contract: dict) -> None:
                 button.crop((left, 0, left + piece_width, button.height)).save(
                     output / name, "PNG", optimize=True
                 )
-    verify_staging(staging_root, contract)
+    verify_staging(staging_root, zoom_root, contract)
     print("UI-DOT4-STAGED count=15")
 
 
@@ -228,7 +268,7 @@ def relative_target(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
-def verify_staging(staging_root: Path, contract: dict) -> None:
+def verify_staging(staging_root: Path, zoom_root: Path, contract: dict) -> None:
     expected_sizes = {}
     for level in RUNTIME_LEVELS:
         expected_sizes[level, "myTexture2dpanel.png"] = scaled(
@@ -251,6 +291,26 @@ def verify_staging(staging_root: Path, contract: dict) -> None:
             raise PreflightError(
                 f"UI-DOT4-STAGING-SIZE {path} actual={image_size(path)} expected={wanted}"
             )
+        if name == "myTexture2dpanel.png":
+            source = zoom_root / level / zoom_name(HUD_SOURCE, level)
+            with Image.open(source).convert("RGBA") as expected:
+                if not same_pixels(path, expected):
+                    raise PreflightError(f"UI-DOT4-STAGING-CONTENT {path}")
+        elif name == "myTexture2dimgPopup.png":
+            source = zoom_root / level / zoom_name(POPUP_SOURCE, level)
+            with Image.open(source).convert("RGBA") as expected:
+                if not same_pixels(path, expected):
+                    raise PreflightError(f"UI-DOT4-STAGING-CONTENT {path}")
+        else:
+            source = zoom_root / level / zoom_name(BUTTON_SOURCE, level)
+            index = {"btn0left.png": 0, "btn0mid.png": 1, "btn0right.png": 2}[name]
+            with Image.open(source).convert("RGBA") as button:
+                piece_width = button.width // 3
+                expected = button.crop(
+                    (index * piece_width, 0, (index + 1) * piece_width, button.height)
+                )
+                if not same_pixels(path, expected):
+                    raise PreflightError(f"UI-DOT4-STAGING-CONTENT {path}")
 
 
 def create_backup(unity_root: Path, backup_root: Path) -> None:
@@ -297,11 +357,21 @@ def verify_backup(unity_root: Path, backup_root: Path) -> dict:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except Exception as error:
         raise PreflightError(f"UI-DOT4-BACKUP-INVALID {error}") from error
+    pinned_root = manifest.get("unity_root")
+    if (
+        type(pinned_root) is not str
+        or not Path(pinned_root).is_absolute()
+        or Path(pinned_root).resolve() != unity_root.resolve()
+    ):
+        raise PreflightError("UI-DOT4-BACKUP-UNITY-ROOT")
     expected = {relative_target(path, unity_root) for path in target_paths(unity_root)}
-    records = {item.get("relative_path"): item for item in manifest.get("files", [])}
-    if set(records) != expected:
+    file_items = manifest.get("files")
+    if not isinstance(file_items, list) or not all(isinstance(item, dict) for item in file_items):
+        raise PreflightError("UI-DOT4-BACKUP-INVALID files")
+    records = {item.get("relative_path"): item for item in file_items}
+    if len(file_items) != len(expected) or set(records) != expected:
         raise PreflightError(
-            f"UI-DOT4-BACKUP-MISSING expected={len(expected)} actual={len(records)}"
+            f"UI-DOT4-BACKUP-MISSING expected={len(expected)} actual={len(file_items)}"
         )
     for relative, item in records.items():
         backup = backup_root / Path(relative)
@@ -312,9 +382,57 @@ def verify_backup(unity_root: Path, backup_root: Path) -> dict:
     return manifest
 
 
-def install(unity_root: Path, backup_root: Path, staging_root: Path, contract: dict) -> None:
+def verify_installation(
+    unity_root: Path, backup_root: Path, staging_root: Path
+) -> dict:
+    manifest_path = backup_root / "installation-manifest.json"
+    if not manifest_path.is_file():
+        raise PreflightError("UI-DOT4-INSTALLED-MISSING manifest")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise PreflightError(f"UI-DOT4-INSTALLED-INVALID {error}") from error
+    pinned_root = manifest.get("unity_root")
+    if (
+        type(pinned_root) is not str
+        or not Path(pinned_root).is_absolute()
+        or Path(pinned_root).resolve() != unity_root.resolve()
+    ):
+        raise PreflightError("UI-DOT4-INSTALLED-UNITY-ROOT")
+    expected = {relative_target(path, unity_root) for path in target_paths(unity_root)}
+    file_items = manifest.get("files")
+    if not isinstance(file_items, list) or not all(isinstance(item, dict) for item in file_items):
+        raise PreflightError("UI-DOT4-INSTALLED-INVALID files")
+    records = {item.get("relative_path"): item for item in file_items}
+    if len(file_items) != len(expected) or set(records) != expected:
+        raise PreflightError("UI-DOT4-INSTALLED-TARGETS")
     backup = verify_backup(unity_root, backup_root)
-    verify_staging(staging_root, contract)
+    backup_records = {item["relative_path"]: item for item in backup["files"]}
+    for relative, item in records.items():
+        target = unity_root / Path(relative)
+        staged = staging_root / Path(relative)
+        if not target.is_file():
+            raise PreflightError(f"UI-DOT4-INSTALLED-MISSING {relative}")
+        actual_sha = sha256(target)
+        if actual_sha != item.get("installed_sha256") or actual_sha != sha256(staged):
+            raise PreflightError(f"UI-DOT4-INSTALLED-SHA {relative}")
+        actual_size = list(image_size(target))
+        if actual_size != item.get("size") or actual_size != list(image_size(staged)):
+            raise PreflightError(f"UI-DOT4-INSTALLED-SIZE {relative}")
+        if item.get("backup_sha256") != backup_records[relative].get("sha256"):
+            raise PreflightError(f"UI-DOT4-INSTALLED-BACKUP-SHA {relative}")
+    return manifest
+
+
+def install(
+    unity_root: Path,
+    backup_root: Path,
+    staging_root: Path,
+    zoom_root: Path,
+    contract: dict,
+) -> None:
+    backup = verify_backup(unity_root, backup_root)
+    verify_staging(staging_root, zoom_root, contract)
     backup_records = {item["relative_path"]: item for item in backup["files"]}
     installed = []
     for target in target_paths(unity_root):
@@ -341,12 +459,29 @@ def install(unity_root: Path, backup_root: Path, staging_root: Path, contract: d
         ),
         encoding="utf-8",
     )
+    verify_installation(unity_root, backup_root, staging_root)
     print("UI-DOT4-INSTALLED count=15")
+
+
+def rollback(unity_root: Path, backup_root: Path) -> None:
+    backup = verify_backup(unity_root, backup_root)
+    records = {item["relative_path"]: item for item in backup["files"]}
+    for target in target_paths(unity_root):
+        relative = relative_target(target, unity_root)
+        shutil.copy2(backup_root / Path(relative), target)
+    for target in target_paths(unity_root):
+        relative = relative_target(target, unity_root)
+        item = records[relative]
+        if sha256(target) != item["sha256"]:
+            raise PreflightError(f"UI-DOT4-ROLLBACK-SHA {relative}")
+        if list(image_size(target)) != item["size"]:
+            raise PreflightError(f"UI-DOT4-ROLLBACK-SIZE {relative}")
+    print("UI-DOT4-ROLLED-BACK count=15")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("stage", "backup", "install", "verify"))
+    parser.add_argument("action", choices=("stage", "backup", "install", "verify", "rollback"))
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--zoom-root", type=Path, required=True)
     parser.add_argument("--unity-root", type=Path, required=True)
@@ -354,6 +489,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--staging-root", type=Path, required=True)
     parser.add_argument("--contract", type=Path)
     parser.add_argument("--unity-state-file", type=Path)
+    parser.add_argument("--test-mode", action="store_true")
     parser.add_argument("--unity-bridge", type=Path)
     parser.add_argument("--unity-state-code", type=Path)
     return parser.parse_args()
@@ -365,18 +501,27 @@ def main() -> int:
         contract = load_contract(args.contract)
         verify_sources(args.source_root, contract)
         if args.action == "stage":
-            stage_outputs(args.zoom_root, args.staging_root, contract)
+            stage_outputs(args.source_root, args.zoom_root, args.staging_root, contract)
             return 0
         state = load_unity_state(args)
         verify_unity_state(args.unity_root, state, contract)
         if args.action == "backup":
             create_backup(args.unity_root, args.backup_root)
         elif args.action == "install":
-            install(args.unity_root, args.backup_root, args.staging_root, contract)
+            install(
+                args.unity_root,
+                args.backup_root,
+                args.staging_root,
+                args.zoom_root,
+                contract,
+            )
+        elif args.action == "rollback":
+            rollback(args.unity_root, args.backup_root)
         else:
-            verify_zoom_outputs(args.zoom_root, contract)
-            verify_staging(args.staging_root, contract)
+            verify_zoom_outputs(args.source_root, args.zoom_root, contract)
+            verify_staging(args.staging_root, args.zoom_root, contract)
             verify_backup(args.unity_root, args.backup_root)
+            verify_installation(args.unity_root, args.backup_root, args.staging_root)
             print("UI-DOT4-VERIFIED count=15")
         return 0
     except (PreflightError, subprocess.TimeoutExpired) as error:

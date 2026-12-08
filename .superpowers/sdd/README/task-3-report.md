@@ -401,3 +401,41 @@ RED: `1 failed, 35 passed` (`test_rollback_van_chay_khi_thu_muc_zoom_mat`). GREE
 (Đột biến tương đương RED: chỉ bắt `PreflightError` → test đỏ.)
 
 **Kết luận 5 vòng:** vòng 5 không còn lỗi quan trọng → đủ điều kiện gộp về mặt soát mã.
+
+## Bằng chứng HUD trong game (08/12/2026) — CÓ ẢNH THẬT, chưa PASS thẩm mỹ
+
+**Lý do lượt trước BLOCKED đã gỡ được:** máy chủ Go local (`server/cmd/nroserver`, CSDL `nro`
+trên PostgreSQL local) + tài khoản thử local ghi sẵn trong `server/CHOI-THU.bat`. Không dùng
+production, không ghi credential mới vào báo cáo.
+
+Chuỗi chạy: `D:\NRO_Project` không còn `Library/` → mở Unity nhập lại toàn bộ (chỉ thư mục bị
+ignore, `git status` client sạch trước/sau) → bật tạm EditorPref `MCPForUnity.AutoStartOnLoad`
+(registry `..._h2539145689`), đóng/mở Unity bình thường → MCP 8080 → mở `Assets/Scenes/Nro1.unity`
+→ Play → client tự vào `GameScr`. Lần chụp đầu (09:34) bị boss sinh sau 10 phút giết nhân vật
+(HP 0, khung mục tiêu boss) — đúng bẫy README `tools/unity-mcp`; khởi động lại máy chủ rồi chụp
+ngay khi nhân vật sống `hp=150/150`. Kết thúc: Stop Play, tắt máy chủ, đóng Unity, **gỡ lại
+EditorPref** (key không tồn tại, như trạng thái ban đầu). 15 target UI trước khi Play khớp
+`installed_sha256` 15/15. Console lỗi: `Retrieved 0 log entries`.
+
+Ảnh (Game View, Play Mode, 1446×855): bản gốc `D:\NRO_Project\Captures\ui-dot4-task3\ui-dot4-hud-game-song.png`
+(sha256 `ed31f340e9a89318606487584aee970aa9af388ab4bba80fc0a8ad31c2fd10f9`), chép vào repo
+`docs/my-thuat/review/ui-dot4-hud-2026-12-08/` kèm ảnh phóng to HUD ×4 và ảnh so khung cũ/mới x2.
+
+Đánh giá:
+
+- **PASS** — khung `myTexture2dpanel` đợt 4 được client nạp và vẽ đúng chỗ (góc trên trái), viền
+  đồng/cam liền, không seam, không viền trắng trên nền trời.
+- **PASS** — thanh HP (`myTexture2dHP`, cam) nằm gọn trong rãnh trên, đầu phải khớp đầu rãnh; số
+  `150` đọc được.
+- **FAIL (ảnh đợt 4)** — chính texture mới có một **khối nâu phẳng hình chữ nhật** (~140×58 px ở
+  x2) ở vùng chân dung/tên, và một khối gần đen phủ rãnh trên. Đây là vùng "xoá chữ" do
+  `xu_ly_ui_dot4.py` sơn bằng màu đặc, mép vuông. Trong game nó che mất phần trang trí bên trái của
+  khung, nhìn như một ô dán đè (xem `so-khung-cu-moi-x2.png`). Cần sửa ảnh nguồn/vùng sơn theo
+  đúng hình khung, rồi lắp lại bằng công cụ (rollback → install).
+- **Không do ảnh: thanh chakra trống** dù `cMP=150/150, perCentMp=100`. Client
+  (`GameScr.cs` ~5622) vẽ `imgMP` bị cắt theo `num3` tính từ `GameScr.gI().dMP`, mà `dMP=0`
+  (đọc trực tiếp qua MCP) → rộng 1 px. Lỗi client có sẵn, ngoài phạm vi nhánh này; ghi nợ.
+
+**Kết luận:** phần "bằng chứng HUD" không còn BLOCKED (đã có ảnh thật sau login), nhưng
+**không nâng thành PASS**: HUD đợt 4 đạt về lắp đặt/hiển thị, **chưa đạt thẩm mỹ** vì khối nâu
+phẳng trong texture; thanh chakra trống là lỗi client riêng.

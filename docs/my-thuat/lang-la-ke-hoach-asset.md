@@ -145,7 +145,7 @@ Kiểu: tĩnh alpha · 1 khung · client dùng **x2–x4** (không x1) · lắp 
 | `hu_la_haohoacau_bay_3f` → `hu_la_lietdiem_bay_3f_chroma.png` | 192 × 3 | 576×192 | đạn bay, lặp |
 | `hu_la_haohoacau_no_6f` → `hu_la_lietdiem_no_6f_chroma.png` | 384 × 6 | 2304×384 | 1 lần |
 | `hu_la_ylieu_8f` → `hu_la_hoixuan_8f_chroma.png` | 384 × 8 | 3072×384 | lặp (khung cuối nối khung đầu) |
-| `hu_la_tuchakra_8f` → `hu_la_ngungkhi_8f_chroma.png` | 384 × 8 | 3072×384 | lặp |
+| `hu_la_tuchakra_8f_chroma.png` (giữ — đã chốt giữ chữ "chakra") | 384 × 8 | 3072×384 | lặp |
 | `hu_trungdon_5f_chroma.png` | 192 × 5 | 960×192 | 1 lần |
 | `hu_chet_vongsang_8f_chroma.png` | 384 × 8 | 3072×384 | lặp |
 | `hu_hoisinh_6f_chroma.png` | 384 × 6 | 2304×384 | 1 lần |
@@ -182,7 +182,7 @@ Mảng màu đặc, **không quầng mờ** (soft alpha > 15 % = FAIL), mỗi ô
 | Ảnh tham chiếu mang IP: `TOT-naruto-logo.png` (lá + xoáy), `XAU-boss-zabuza.png`, `master_iruka`, `iruka_portrait` | gắn kèm cho icon app, nền map, NPC | 🔴 (máy vẽ sẽ chép theo) |
 | P2 sau này: Kakashi, Chú bán mì (Teuchi), `vp_mi_ramen`, `vp_thu_hokage`, `tp_anbu_*`, `ui_bac_anbu/kage` | 09, bảng cỡ | 🔴 (chưa vẽ, đổi tên ngay để khỏi vẽ nhầm) |
 
-`chakra` là khái niệm có thật (yoga), rủi ro thấp — nhưng nếu muốn đậm chất võ hiệp thì đổi thành **"nội lực"/"khí"**.
+`chakra` là khái niệm có thật (yoga), rủi ro thấp — **đã chốt 08/12: giữ chữ "chakra"** (thanh HUD, chiêu "Tụ Chakra").
 
 ### 2.2 Thiết kế thay thế (phong cách riêng: ninja + võ hiệp phương Đông)
 
@@ -200,7 +200,6 @@ Mảng màu đặc, **không quầng mờ** (soft alpha > 15 % = FAIL), mỗi ô
 | Học Viên Đào Tẩu (băng trán Sương Mù + khăn kiểu Zabuza) | **khăn trán lam có thẻ "phù hiệu Thuỷ Liên"** (bông sen trên sóng tròn), **mạng che mặt bằng lưới đen** thay băng quấn; tóc xám lam buộc túm |
 | Hào Hoả Cầu | **Liệt Diệm Châu** (cầu lửa xoáy) |
 | Y Liệu | **Hồi Xuân Thuật** (lá xanh xoáy quanh người) |
-| Tụ Chakra | **Ngưng Khí** |
 | Cước Liên Hoàn | giữ (từ võ thuật chung "liên hoàn cước") |
 | Kunai luyện tập | **Phi tiêu luyện tập** — lưỡi hình lá liễu, chuôi quấn vải, **tua rua đỏ thay vòng chuôi** |
 | 5 Kage | **Chưởng Môn / Trưởng Lão** của từng làng |
@@ -222,7 +221,7 @@ Trước khi in lên logo: tra nhãn hiệu ở Cục Sở hữu trí tuệ (ipl
 
 ### 2.4 Đổi tên tệp nội bộ — làm ngay cho ảnh chưa vẽ
 
-Ảnh chưa vẽ chưa bị review ghim `sha256` → đổi tên giờ là rẻ nhất. Bảng cỡ `kich-thuoc-anh.json` là **append-only**: **nối tên mới vào cuối**, tên cũ để nguyên (không dùng nữa). Tên dải chroma chỉ sửa trong manifest. Đề xuất: `nen_nuihokage_rong2` → `nen_vach_linhthu_rong_x4.png` · `master_hokage3` → `master_truong_lang` · `master_ong_tazuna` → `master_lao_tieu_phu` · `master_iruka` → `master_thay_huan_luyen` · `hu_la_haohoacau_*` → `hu_la_lietdiem_*` · `hu_la_ylieu` → `hu_la_hoixuan` · `hu_la_tuchakra` → `hu_la_ngungkhi` · `vp_kunai_luyentap` → `vp_phitieu_luyentap`. Khoá client `naruto-*` và tên NPC/chiêu trong máy chủ là **việc code riêng** (không thuộc kế hoạch ảnh), nên làm cùng lúc đổi tên game.
+Ảnh chưa vẽ chưa bị review ghim `sha256` → đổi tên giờ là rẻ nhất. Bảng cỡ `kich-thuoc-anh.json` là **append-only**: **nối tên mới vào cuối**, tên cũ để nguyên (không dùng nữa). Tên dải chroma chỉ sửa trong manifest. Đề xuất: `nen_nuihokage_rong2` → `nen_vach_linhthu_rong_x4.png` · `master_hokage3` → `master_truong_lang` · `master_ong_tazuna` → `master_lao_tieu_phu` · `master_iruka` → `master_thay_huan_luyen` · `hu_la_haohoacau_*` → `hu_la_lietdiem_*` · `hu_la_ylieu` → `hu_la_hoixuan` · `vp_kunai_luyentap` → `vp_phitieu_luyentap`. Khoá client `naruto-*` và tên NPC/chiêu trong máy chủ là **việc code riêng** (không thuộc kế hoạch ảnh), nên làm cùng lúc đổi tên game.
 
 ---
 
@@ -359,19 +358,60 @@ Song song Đợt 4∥5 và 6∥7 thì rút còn ~8 ngày lịch.
 
 ---
 
-## 8. Câu cần chủ dự án chốt (trước Đợt 0)
+## 8. Đã chốt (chủ dự án trả lời 08/12/2026)
 
-1. **Tên game mới** — chọn 1 trong 3 gợi ý §2.3 (hoặc tên khác), rồi tra nhãn hiệu.
-2. **Phù hiệu + tên 5 làng** — dùng "Tùng Hoả / Phong Sa / Thuỷ Liên / Thạch Lĩnh / Lôi Vân" hay tên khác? Trong lúc chờ, giữ chữ "Làng Lá" làm tên tạm trong tài liệu được không?
-3. **Sửa phù hiệu trên dải người chơi đang chạy** (idle + cast): đổi byte ảnh → reviewer phải **ký lại `asset-lock.json`**, tăng `vsData`. Đồng ý?
-4. **Thay NPC Iruka đang chạy** bằng "Thầy Huấn Luyện" (ảnh + tên trong máy chủ) — làm ngay sau Đợt 2 hay chờ Đợt 8?
-5. **Boss chạy 4 khung → 5 khung** cho khớp người chơi (§1.6)?
-6. **Boss Kẻ Lạ Mặt** đổi mặt nạ sứ trắng (kiểu ANBU) thành **mặt nạ cáo gỗ sơn mài** — đồng ý? (thay chốt D2 cũ)
-7. **HUD mẫu có hoa văn xoáy nhỏ** ở giữa — đổi sang phù hiệu mới hay hoa văn trơn?
-8. **Đổi tên tệp nội bộ** chứa tên nguyên tác (§2.4) ngay bây giờ (repo công khai) — đồng ý? Khoá client `naruto-*` đổi cùng lúc đổi tên game?
-9. **"Chakra" → "nội lực / khí"** trên thanh HUD và tên chiêu — đổi hay giữ?
-10. Còn treo từ đợt 4 (không đổi): C7 chân dung boss hạ P2 · C8 mở map 6 · KH9 danh sách NPC · C6 bộ đóng gói hiệu ứng — **vẽ trước, lắp sau**.
+| # | Câu | Chốt |
+|---|---|---|
+| 1 | Tên game | **Ẩn Thôn Kỳ Hiệp** (còn phải tra nhãn hiệu trước khi in lên logo) |
+| 2 | Phù hiệu + tên 5 làng | chủ dự án giao điều phối chốt: **Tùng Hoả** (thay Làng Lá, hệ Hoả) · **Phong Sa** (Cát, Phong) · **Thuỷ Liên** (Sương Mù, Thuỷ) · **Thạch Lĩnh** (Đá, Thổ) · **Lôi Vân** (Mây, Lôi). Phù hiệu Tùng Hoả như §2.2; 4 làng kia vẽ khi tới đợt của làng đó. Tên viết tắt trong tệp (`la`, `cat`, `smu`, `da`, `may`) **giữ nguyên** để không vỡ bảng cỡ và công cụ |
+| 3 | Sửa phù hiệu trên dải đang chạy, ký lại `asset-lock` | **đồng ý** |
+| 4 | Thay Iruka | **đồng ý, làm sớm** — ngay sau Đợt 2 (kế hoạch đề nghị) |
+| 5 | Boss chạy 5 khung | **đồng ý** → `boss_la_mat_na_vo_run_5f_chroma.png` 4400×880 |
+| 6 | Mặt nạ cáo gỗ sơn mài cho boss | **đồng ý** (thay chốt D2 cũ) |
+| 7 | Hoa văn xoáy trên HUD mẫu | **đổi** sang phù hiệu Tùng Hoả |
+| 8 | Đổi tên tệp nội bộ có tên nguyên tác | **đồng ý**, làm ở Đợt 0; khoá client `naruto-*` đổi cùng việc đổi tên game |
+| 9–10 | "Chakra" | **giữ "chakra"** (trả lời số 10) |
+| — | Treo từ đợt 4 (C7, C8, KH9, C6) | không đổi: vẽ trước, lắp sau |
 
----
+## 9. So với game gốc — đúng là còn rất ít
+
+**"Game gốc"** ở đây là bản Ngọc Rồng mà client Unity và máy chủ cũ đang dựa vào. Số của game gốc đếm bằng script ngày 08/12/2026 từ `3-CO-SO-DU-LIEU\z-moi-nhat.sql` và `1-MAY-CHU-GAME\data\`. Số của ta là **toàn bộ đợt 4** (P1 + P2 + P3 + ảnh đã có), không chỉ 92 ảnh P1.
+
+| Hạng mục | Game gốc | Ta (cả đợt 4) | Ta / gốc |
+|---|---|---|---:|
+| Map | **183** map · 40 bộ tile (1.064 ảnh tile) · 456 mẫu vật thể nền | **6** map (Tùng Hoả, Khu rừng, 4 làng) · ~6 bộ tile · 221 ảnh map | 3 % |
+| Quái | **117** mẫu | **20** con (sói + 3 rừng + 4 × 4 làng) | 17 % |
+| NPC | **111** | **~20** | 18 % |
+| Boss | **83** lớp boss trong code (115 mã boss) | **6** (Lá 2 pha, Đào Tẩu, 1/làng × 4) | 7 % |
+| Vật phẩm | **1.771** mẫu, **1.430** icon riêng — trang bị 5 ô 200 · cải trang 444 · sách chiêu 154 · còn lại 973 | **~290** icon (168 đợt 4, trong đó 154 chờ KH8, + 120 đã có) | 20 % |
+| Ngoại hình nhân vật | **2.189** mảnh ghép (đầu 1.005 · thân 596 · chân 588) + 485 ảnh đầu đại diện | **5 bộ** (1 học viên + 4 tân binh làng) + 2 kiểu đầu | ~1 % |
+| Kỹ năng | **24** chiêu (3 hành tinh × 8) | **20** chiêu (4 × 5 làng), icon đủ | 83 % |
+| Hiệu ứng | 166 ảnh hiệu ứng + 150 bộ dữ liệu hiệu ứng + 184 hiệu ứng map | **39** dải (233 khung) | ~10 % |
+| Tổng ảnh nhỏ (icon + mảnh sprite) mỗi mức zoom | **~20.900** | ~650 ảnh nguồn | — |
+
+**Vì sao ít:** đợt 4 được thiết kế là **"làm một làng chơi trọn rồi nhân lên"** (README đợt 4 §1), không phải toàn bộ game. Game gốc là kết quả nhiều năm cập nhật (riêng cải trang đã 444 món). Chỗ hụt lớn nhất là **map (3 %)**, **boss (7 %)** và **ngoại hình nhân vật (~1 %)**. Kỹ năng gần đủ vì ta chốt 4 chiêu/làng.
+
+### 9.1 Đề xuất mức "đủ để ra mắt" (cấp 1 → ~50, 5 làng)
+
+Mức này là **đề xuất của điều phối**, chưa chốt. Nó cần máy chủ chốt số cấp trang bị (KH8) và danh sách quái/NPC.
+
+| Hạng mục | Mức ra mắt | Ảnh ước tính |
+|---|---|---:|
+| Map | **30** map: mỗi làng có làng + 4 vùng luyện (25), cộng 5 map chung (Khu rừng, chợ, đấu trường, 2 phó bản). Dùng lại **7 bộ tile** (5 làng + rừng + chung) | ~500 |
+| Quái | **45** con (~9/làng), 5 tệp mỗi con | ~225 |
+| NPC | **35**, master + chân dung | ~70 |
+| Boss | **20** (4/làng), ~6 tệp mỗi boss | ~120 |
+| Trang bị | 5 làng × 5 ô × 6 cấp = **150 icon**, cộng **ngoại hình theo bậc** hiện lên người: 5 làng × 3 bậc × 5 dải = 75 dải | ~225 |
+| Cải trang | **30** món (icon + 5 dải). Đây là nguồn thu chính kiểu Ngọc Rồng, có thể làm ngay sau ra mắt | ~180 |
+| Vật phẩm khác | thuốc, nguyên liệu, đồ nhiệm vụ, sự kiện | ~120 |
+| Hiệu ứng chiêu | 20 chiêu × 1–3 dải | ~40 |
+| Giao diện | đủ các bảng: túi, cửa hàng, nhiệm vụ, bang, xếp hạng… | ~100 |
+| **Tổng** | | **~1.580** |
+
+Trừ ~650 ảnh của đợt 4 (gồm ~250 đã có) thì **còn ~1.000 ảnh nữa**. Khi đã có khuôn và công cụ, nhịp ước ~15–20 ảnh/ngày, tức khoảng **2–3 tháng vẽ**. Đây là ước tính thô, chưa chạy thử.
+
+**Lưu ý quan trọng:** nút thắt sẽ **không phải vẽ** mà là **lắp vào game**. Pipeline quái thứ hai, NPC, hiệu ứng và map tham số hoá đều chưa có (D8). Máy chủ cũng mới khai 5 map, 1 NPC, 1 quái. Vẽ 1.000 ảnh trước khi có đường lắp thì ảnh chỉ nằm trong thư mục.
+
+**Đề nghị:** giữ nguyên thứ tự P1 ở §4 (Tùng Hoả + Khu rừng trước). Song song, điều phối viết **"Kế hoạch nội dung ra mắt"**: danh sách 30 map, 45 quái, 35 NPC, 20 boss và số cấp trang bị. Đây là việc của **máy chủ + thiết kế game**, phải có trước khi viết brief ảnh cho các đợt sau. Brief đợt 4 P2/P3 sẽ được nới theo danh sách đó.
 
 *Kế hoạch này không tạo/sửa ảnh, không đụng Unity, không sửa brief/manifest của đợt 4 (việc đó là Đợt 0 sau khi chủ dự án chốt §8). Số đếm lấy từ `manifest-dot-4.json` nhánh `dot-4-thi-cong` ngày 08/12/2026.*

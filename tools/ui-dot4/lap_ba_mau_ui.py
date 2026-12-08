@@ -488,15 +488,25 @@ def install(
     print("UI-DOT4-INSTALLED count=15")
 
 
-def rollback(unity_root: Path, backup_root: Path, staging_root: Path) -> None:
+def trusted_staging(staging_root: Path, zoom_root: Path, contract: dict) -> bool:
+    """Staging chỉ là 'trạng thái đã biết' khi khớp từng pixel với zoom (trỏ nhầm vào Unity có ảnh lạ thì trượt)."""
+    try:
+        verify_staging(staging_root, zoom_root, contract)
+    except PreflightError:
+        return False
+    return True
+
+
+def rollback(
+    unity_root: Path, backup_root: Path, staging_root: Path, zoom_root: Path, contract: dict
+) -> None:
     backup = verify_backup(unity_root, backup_root)
     records = {item["relative_path"]: item for item in backup["files"]}
     allowed = {relative: {item["sha256"]} for relative, item in records.items()}
     # Install chết giữa chừng (chưa ghi installation-manifest) để lại vài file bản staged: vẫn là trạng thái đã biết.
-    for relative in allowed:
-        staged = staging_root / Path(relative)
-        if staged.is_file():
-            allowed[relative].add(sha256(staged))
+    if trusted_staging(staging_root, zoom_root, contract):
+        for relative in allowed:
+            allowed[relative].add(sha256(staging_root / Path(relative)))
     installed_path = backup_root / "installation-manifest.json"
     if installed_path.is_file():
         try:
@@ -539,7 +549,9 @@ def main() -> int:
     args = parse_args()
     try:
         contract = load_contract(args.contract, args.test_mode)
-        verify_sources(args.source_root, contract)
+        if args.action != "rollback":
+            # Rollback chỉ chép lại byte backup: ảnh nguồn đổi không được khóa đường cứu hộ.
+            verify_sources(args.source_root, contract)
         if args.action == "stage":
             stage_outputs(args.source_root, args.zoom_root, args.staging_root, contract)
             return 0
@@ -557,7 +569,9 @@ def main() -> int:
                 contract,
             )
         elif args.action == "rollback":
-            rollback(args.unity_root, args.backup_root, args.staging_root)
+            rollback(
+                args.unity_root, args.backup_root, args.staging_root, args.zoom_root, contract
+            )
         else:
             verify_zoom_outputs(args.source_root, args.zoom_root, contract)
             verify_staging(args.staging_root, args.zoom_root, contract)

@@ -361,3 +361,25 @@ Người soát: agent Claude `sonnet` độc lập, chỉ đọc (người viế
 
 RED: `1 failed, 31 passed` (`test_rollback_cuu_duoc_install_bi_gian_doan`). GREEN: `32 passed`.
 Mutation: bỏ dòng thêm SHA staged vào `allowed` → `1 failed`; hoàn nguyên → `32 passed`.
+
+## Review round 4/5 — rollback chỉ tin staging hợp lệ (08/12/2026)
+
+Người soát: agent Claude `opus` độc lập, chỉ đọc (người viết bản sửa vòng 3 là phiên điều phối;
+vòng 3 do `sonnet` soát). Phạm vi: toàn bộ diff, trọng tâm `2c3f206`, `9a7d1af` và phần ít được
+soát (`xu_ly_ui_dot4.py`, `artqa.py`, `task6b_closure.py`). Kết quả: **0 lỗi quan trọng**,
+68 test xanh, luồng stage → backup → install → verify → rollback → install lại thông suốt,
+không có bí mật.
+
+| # | Mức | Phát hiện | Xử lý |
+|---|---|---|---|
+| 1 | Nhỏ (hồi quy do vòng 3) | Rollback tin mọi ảnh trong `--staging-root`; trỏ nhầm vào Unity/thư mục sửa tay thì ảnh lạ "khớp staged" và bị đè | Sửa: chỉ thêm SHA staged khi staging qua `verify_staging` (khớp từng pixel zoom); hỏng thì chỉ tin backup + installed |
+| 2 | Nhỏ | `main` luôn chạy `verify_sources` → ảnh nguồn đổi là rollback chết | Sửa: rollback bỏ kiểm nguồn (nó chỉ chép lại byte backup) |
+| 3 | Nhỏ | `xu_ly_ui_dot4.py`: thay ảnh cùng tên/cỡ vào chỗ ảnh đã xử lý thì bước xử lý ghi đè vùng vẽ | Giữ, ghi nợ: công cụ một lần cho 3 ảnh đã chốt, đã có backup lần đầu |
+| 4 | Nhỏ | Docstring `xu_ly_ui_dot4.py:5` hứa "từ chối trước khi ghi bất kỳ file nào" nhưng file 1 có thể đã ghi | Giữ, ghi nợ: chạy lại vẫn phục hồi được từ backup |
+| 5 | Nhỏ | `artqa.py` cổng review không còn ghim đủ bộ ảnh theo `review_id` | Giữ, ghi nợ: closure phía sau vẫn dừng (KeyError) nên không ra đầu ra hỏng |
+| 6 | Nhỏ | `test_task6b_c1.py` chỉ test chiều từ chối | Giữ, ghi nợ: người soát chạy tay bộ đúng → 34 slot |
+
+RED: `3 failed, 32 passed` (staging trỏ vào Unity, staging sửa tay, rollback khi nguồn đổi).
+GREEN: `35 passed`. Mutation: bỏ `verify_staging` trong `trusted_staging` → 1 failed; rollback
+vẫn kiểm nguồn → 1 failed. Đột biến "bỏ kiểm staging nằm trong Unity" **sống** → phân tích:
+staging đã khớp từng pixel zoom thì vị trí không quan trọng → xoá luôn đoạn kiểm thừa đó.

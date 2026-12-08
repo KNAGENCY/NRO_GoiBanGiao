@@ -677,3 +677,55 @@ def test_rollback_cuu_duoc_install_bi_gian_doan(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert original == _snapshot(fx["unity"])
+
+
+# --- Review round 4/5: rollback chỉ tin staging hợp lệ; không phụ thuộc ảnh nguồn ---
+
+
+def test_rollback_khong_tin_staging_tro_vao_chinh_unity(tmp_path: Path) -> None:
+    """Gõ nhầm --staging-root = project Unity thì ảnh lạ tự 'khớp staged' — phải vẫn bị chặn."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    _sua_pixel(fx["unity"] / "Assets/Resources/res/x2/mainimage/btn0left.png", (5, 66, 7, 255))
+    before = _snapshot(fx["unity"])
+    fx["staging"] = fx["unity"]
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-TARGET-UNKNOWN" in result.stdout
+    assert before == _snapshot(fx["unity"])
+
+
+def test_rollback_khong_tin_staging_sai_noi_dung(tmp_path: Path) -> None:
+    """Staging bị sửa tay cho trùng ảnh lạ trong Unity: rollback không được coi đó là bản đã biết."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    relative = "Assets/Resources/res/x2/mainimage/btn0left.png"
+    _sua_pixel(fx["unity"] / relative, (5, 66, 7, 255))
+    (fx["staging"] / relative).write_bytes((fx["unity"] / relative).read_bytes())
+    before = _snapshot(fx["unity"])
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-TARGET-UNKNOWN" in result.stdout
+    assert before == _snapshot(fx["unity"])
+
+
+def test_rollback_van_chay_khi_anh_nguon_da_doi(tmp_path: Path) -> None:
+    """Họa sĩ sửa ảnh nguồn sau khi lắp: đường cứu hộ rollback không được chết theo SOURCE-SHA."""
+    fx = _fixture(tmp_path)
+    original = _snapshot(fx["unity"])
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    _png(fx["source"] / "ui_hud_khung_trai_x4.png", (12, 8), (99, 40, 20, 255))
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert original == _snapshot(fx["unity"])

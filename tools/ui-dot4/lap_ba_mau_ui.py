@@ -84,9 +84,12 @@ def target_paths(unity_root: Path) -> list[Path]:
     ]
 
 
-def load_contract(path: Path | None) -> dict:
+def load_contract(path: Path | None, test_mode: bool = False) -> dict:
     if path is None:
         return DEFAULT_CONTRACT
+    if not test_mode:
+        # Contract tự viết né được khóa SHA nguồn + unity_root: chỉ cho fixture test.
+        raise PreflightError("UI-DOT4-CONTRACT-TEST-ONLY")
     try:
         contract = json.loads(path.read_text(encoding="utf-8"))
     except Exception as error:
@@ -313,7 +316,15 @@ def verify_staging(staging_root: Path, zoom_root: Path, contract: dict) -> None:
                     raise PreflightError(f"UI-DOT4-STAGING-CONTENT {path}")
 
 
-def create_backup(unity_root: Path, backup_root: Path) -> None:
+def guard_targets(unity_root: Path, allowed: dict[str, set[str]]) -> None:
+    """Chặn ghi nếu bất kỳ target nào đang mang ảnh lạ (người khác đã sửa) — kiểm hết trước khi chép file đầu tiên."""
+    for target in target_paths(unity_root):
+        relative = relative_target(target, unity_root)
+        if not target.is_file() or sha256(target) not in allowed[relative]:
+            raise PreflightError(f"UI-DOT4-TARGET-UNKNOWN {relative}")
+
+
+def create_backup(unity_root: Path, backup_root: Path, staging_root: Path) -> None:
     targets = target_paths(unity_root)
     missing = [path for path in targets if not path.is_file()]
     if missing:
@@ -323,6 +334,11 @@ def create_backup(unity_root: Path, backup_root: Path) -> None:
         verify_backup(unity_root, backup_root)
         print("UI-DOT4-BACKUP-VERIFIED count=15 existing=True")
         return
+    for target in targets:
+        staged = staging_root / target.relative_to(unity_root)
+        if staged.is_file() and sha256(staged) == sha256(target):
+            # Unity đã mang bản sắp lắp: chụp nó làm "bản gốc" thì rollback vô dụng.
+            raise PreflightError(f"UI-DOT4-BACKUP-ALREADY-INSTALLED {relative_target(target, unity_root)}")
     files = []
     for target in targets:
         relative = target.relative_to(unity_root)
@@ -428,12 +444,21 @@ def install(
     unity_root: Path,
     backup_root: Path,
     staging_root: Path,
+    source_root: Path,
     zoom_root: Path,
     contract: dict,
 ) -> None:
     backup = verify_backup(unity_root, backup_root)
+    verify_zoom_outputs(source_root, zoom_root, contract)
     verify_staging(staging_root, zoom_root, contract)
     backup_records = {item["relative_path"]: item for item in backup["files"]}
+    guard_targets(
+        unity_root,
+        {
+            relative: {item["sha256"], sha256(staging_root / Path(relative))}
+            for relative, item in backup_records.items()
+        },
+    )
     installed = []
     for target in target_paths(unity_root):
         relative = target.relative_to(unity_root)
@@ -466,6 +491,16 @@ def install(
 def rollback(unity_root: Path, backup_root: Path) -> None:
     backup = verify_backup(unity_root, backup_root)
     records = {item["relative_path"]: item for item in backup["files"]}
+    allowed = {relative: {item["sha256"]} for relative, item in records.items()}
+    installed_path = backup_root / "installation-manifest.json"
+    if installed_path.is_file():
+        try:
+            installed = json.loads(installed_path.read_text(encoding="utf-8"))["files"]
+            for item in installed:
+                allowed[item["relative_path"]].add(item["installed_sha256"])
+        except Exception as error:
+            raise PreflightError(f"UI-DOT4-INSTALLED-INVALID {error}") from error
+    guard_targets(unity_root, allowed)
     for target in target_paths(unity_root):
         relative = relative_target(target, unity_root)
         shutil.copy2(backup_root / Path(relative), target)
@@ -498,7 +533,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        contract = load_contract(args.contract)
+        contract = load_contract(args.contract, args.test_mode)
         verify_sources(args.source_root, contract)
         if args.action == "stage":
             stage_outputs(args.source_root, args.zoom_root, args.staging_root, contract)
@@ -506,12 +541,13 @@ def main() -> int:
         state = load_unity_state(args)
         verify_unity_state(args.unity_root, state, contract)
         if args.action == "backup":
-            create_backup(args.unity_root, args.backup_root)
+            create_backup(args.unity_root, args.backup_root, args.staging_root)
         elif args.action == "install":
             install(
                 args.unity_root,
                 args.backup_root,
                 args.staging_root,
+                args.source_root,
                 args.zoom_root,
                 contract,
             )

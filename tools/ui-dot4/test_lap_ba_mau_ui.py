@@ -117,7 +117,7 @@ def _run(
 
 
 def _run_live(
-    fx: dict[str, Path], action: str, envelope: dict
+    fx: dict[str, Path], action: str, envelope: dict, *, test_mode: bool = True
 ) -> subprocess.CompletedProcess[str]:
     bridge = fx["source"].parent / "fake_unity_bridge.py"
     bridge.write_text(
@@ -131,6 +131,7 @@ def _run_live(
             sys.executable,
             str(SCRIPT),
             action,
+            *(["--test-mode"] if test_mode else []),
             "--source-root",
             str(fx["source"]),
             "--zoom-root",
@@ -233,6 +234,7 @@ def test_doc_duoc_state_tu_lop_boc_json_cua_mcp_moi(tmp_path: Path) -> None:
             str(bridge),
             "--unity-state-code",
             str(tmp_path / "state.cs"),
+            "--test-mode",
         ],
         text=True,
         encoding="utf-8",
@@ -336,7 +338,8 @@ def test_unity_state_file_khong_duoc_dung_nhu_cong_production(tmp_path: Path) ->
     result = _run(fx, "install", test_mode=False)
 
     assert result.returncode == 2
-    assert "UI-DOT4-UNITY-STATE-TEST-ONLY" in result.stdout
+    # Không --test-mode: cổng contract hoặc cổng state-file đều phải chặn.
+    assert "TEST-ONLY" in result.stdout
 
 
 def test_zoom_cung_co_nhung_sai_pixel_bi_tu_choi(tmp_path: Path) -> None:
@@ -514,3 +517,141 @@ def test_backup_stage_install_dung_15_target_va_khong_tao_x1(tmp_path: Path) -> 
         for name in ("btn0left.png", "btn0mid.png", "btn0right.png"):
             with Image.open(runtime / name) as button_piece:
                 assert button_piece.size == (round(4 * ZOOMS[level]), round(8 * ZOOMS[level]))
+
+
+# --- Review round 2/5: không bao giờ chép đè ảnh lạ đang nằm trong Unity ---
+
+
+def _snapshot(root: Path) -> dict[Path, str]:
+    return {p.relative_to(root): _sha(p) for p in root.rglob("*.png")}
+
+
+def _sua_pixel(path: Path, color: tuple[int, int, int, int]) -> None:
+    with Image.open(path).convert("RGBA") as image:
+        image.putpixel((0, 0), color)
+        image.save(path)
+
+
+def test_rollback_tu_choi_khi_target_bi_sua_sau_install(tmp_path: Path) -> None:
+    """Bắt rollback đè mất ảnh người khác vẽ lại trong Unity sau khi install."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    _sua_pixel(fx["unity"] / "Assets/Resources/res/x2/mainimage/btn0left.png", (5, 66, 7, 255))
+    before = _snapshot(fx["unity"])
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-TARGET-UNKNOWN" in result.stdout
+    assert before == _snapshot(fx["unity"])
+
+
+def test_install_tu_choi_khi_target_khong_khop_backup_hay_staged(tmp_path: Path) -> None:
+    """Bắt install đè ảnh đã bị đổi sau lúc backup (backup không còn cứu được)."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    _sua_pixel(fx["unity"] / "Assets/Resources/res/x3/mainimage/myTexture2dpanel.png", (9, 9, 9, 255))
+    before = _snapshot(fx["unity"])
+
+    result = _run(fx, "install")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-TARGET-UNKNOWN" in result.stdout
+    assert before == _snapshot(fx["unity"])
+
+
+def test_install_va_rollback_lap_lai_van_dung(tmp_path: Path) -> None:
+    """Cổng mới vẫn cho install/rollback chạy lại (idempotent) trên trạng thái đã biết."""
+    fx = _fixture(tmp_path)
+    original = _snapshot(fx["unity"])
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    for _ in range(2):
+        installed = _run(fx, "install")
+        assert installed.returncode == 0, installed.stdout
+    for _ in range(2):
+        rolled = _run(fx, "rollback")
+        assert rolled.returncode == 0, rolled.stdout
+    assert original == _snapshot(fx["unity"])
+
+
+def test_backup_moi_tu_choi_khi_unity_da_mang_ban_lap(tmp_path: Path) -> None:
+    """Bắt backup mới chụp nhầm ảnh UI mới làm 'bản gốc' (rollback về sau vô dụng)."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    fx["backup"] = tmp_path / "backup-moi"
+
+    result = _run(fx, "backup")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-BACKUP-ALREADY-INSTALLED" in result.stdout
+    assert not (fx["backup"] / "backup-manifest.json").exists()
+
+
+def test_install_kiem_zoom_voi_nguon_canonical(tmp_path: Path) -> None:
+    """Bắt sửa tay cả zoom lẫn staging cho khớp nhau rồi install vẫn lắp."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    _sua_pixel(fx["zoom"] / "x2" / "ui_hud_khung_trai_x2.png", (255, 0, 255, 255))
+    _sua_pixel(fx["staging"] / "Assets/Resources/res/x2/mainimage/myTexture2dpanel.png", (255, 0, 255, 255))
+    before = _snapshot(fx["unity"])
+
+    result = _run(fx, "install")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-ZOOM-CONTENT" in result.stdout
+    assert before == _snapshot(fx["unity"])
+
+
+def test_contract_tu_viet_chi_dung_duoc_trong_test_mode(tmp_path: Path) -> None:
+    """Bắt chế độ thật nhận --contract tự viết để né khóa SHA nguồn/unity_root."""
+    fx = _fixture(tmp_path)
+    state = json.loads(fx["state"].read_text(encoding="utf-8"))
+
+    result = _run_live(
+        fx,
+        "backup",
+        {"success": True, "data": {"result": "UI_DOT4_STATE=" + json.dumps(state)}},
+        test_mode=False,
+    )
+
+    assert result.returncode == 2
+    assert "UI-DOT4-CONTRACT-TEST-ONLY" in result.stdout
+    assert not fx["backup"].exists()
+
+
+def test_contract_unity_root_khac_bi_tu_choi(tmp_path: Path) -> None:
+    """Chạy qua nhánh khóa unity_root của contract (trước chưa test nào chạm)."""
+    fx = _fixture(tmp_path)
+    contract = json.loads(fx["contract"].read_text(encoding="utf-8"))
+    contract["unity_root"] = str((tmp_path / "unity-khac").resolve())
+    fx["contract"].write_text(json.dumps(contract), encoding="utf-8")
+
+    result = _run(fx, "backup")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-ROOT" in result.stdout
+    assert not fx["backup"].exists()
+
+
+def test_install_tu_choi_khi_unity_dang_play(tmp_path: Path) -> None:
+    """Cổng Play phải chặn cả install chứ không chỉ backup."""
+    fx = _fixture(tmp_path)
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    state = json.loads(fx["state"].read_text(encoding="utf-8"))
+    state["is_playing"] = True
+    fx["state"].write_text(json.dumps(state), encoding="utf-8")
+    before = _snapshot(fx["unity"])
+
+    result = _run(fx, "install")
+
+    assert result.returncode == 2
+    assert "UI-DOT4-UNITY-PLAYING" in result.stdout
+    assert before == _snapshot(fx["unity"])

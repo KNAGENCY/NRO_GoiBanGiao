@@ -303,3 +303,46 @@ khớp toàn bộ bảng bảo vệ phía trên. Hash asset-lock sau chuỗi v�
 Không Play/login/server và không tạo screenshot mới trong round này. Vì vậy kết luận vẫn là
 **BLOCKED riêng bằng chứng HUD trong game**; ảnh popup/button thật cũ vẫn hợp lệ, không được
 nâng trạng thái HUD thành PASS.
+
+## Review round 2/5 — không chép đè ảnh lạ trong Unity (08/12/2026)
+
+Người soát: agent Claude `opus` độc lập, chỉ đọc, soát toàn bộ `git diff main...dot-4-thi-cong`
+(người viết là Codex). Kết quả: **0 lỗi quan trọng**, 1 lỗi mức vừa, 4 lỗi nhỏ. Không thấy
+đường fail-open nào ghi vào Unity khi đang Play/compile, envelope MCP sai hay SHA nguồn sai.
+Không có khóa/mật khẩu/token/IP trong diff.
+
+| # | Mức | Phát hiện | Xử lý |
+|---|---|---|---|
+| 1 | Vừa | `backup`/`install`/`rollback` chỉ kiểm backup khớp sổ của nó, không kiểm ảnh **đang nằm trong Unity** trước khi chép: rollback đè mất ảnh người khác vừa vẽ lại; backup mới (root khác) chụp nhầm ảnh UI mới làm "bản gốc" | Sửa: `guard_targets` kiểm hết 15 target trước file đầu tiên — install chỉ chép khi ảnh hiện tại = backup hoặc = staged; rollback chỉ khi = backup hoặc = installed; backup mới từ chối khi Unity đã mang bản staged (`UI-DOT4-TARGET-UNKNOWN`, `UI-DOT4-BACKUP-ALREADY-INSTALLED`) |
+| 2 | Nhỏ | `install` không gọi `verify_zoom_outputs` → sửa tay cả zoom lẫn staging cho khớp vẫn lắp | Sửa: install kiểm zoom với nguồn canonical |
+| 3 | Nhỏ | Chế độ thật nhận `--contract` tự viết → né khóa SHA nguồn + `unity_root` | Sửa: `--contract` chỉ nhận khi có `--test-mode` (`UI-DOT4-CONTRACT-TEST-ONLY`) |
+| 4 | Nhỏ | Test chưa chạm nhánh khóa `unity_root` của contract; cổng Play chỉ thử `backup` | Thêm test (code vốn đúng, test xanh ngay) |
+| 5 | Nhỏ | `DEFAULT_CONTRACT` + 2 manifest ghim `D:\NRO_Project` → sang máy khác công cụ dừng (an toàn, không ghi bừa) | Giữ nguyên: fail-closed là đúng ý; ghi nhận |
+
+### RED → GREEN
+
+8 test mới (+ `_run_live` nhận `test_mode`, test state-file chấp nhận cổng TEST-ONLY nào chặn trước):
+
+```text
+FAILED test_rollback_tu_choi_khi_target_bi_sua_sau_install
+FAILED test_install_tu_choi_khi_target_khong_khop_backup_hay_staged
+FAILED test_backup_moi_tu_choi_khi_unity_da_mang_ban_lap
+FAILED test_install_kiem_zoom_voi_nguon_canonical
+FAILED test_contract_tu_viet_chi_dung_duoc_trong_test_mode
+5 failed, 26 passed
+```
+
+Sau sửa: `31 passed`. Thêm `test_install_va_rollback_lap_lai_van_dung` khóa tính lặp lại được
+(install×2, rollback×2 về đúng byte gốc).
+
+### Mutation (5/5 chết, đã hoàn nguyên)
+
+| Đột biến | Kết quả |
+|---|---|
+| bỏ `guard_targets` trong rollback | 1 failed |
+| bỏ `guard_targets` trong install | 1 failed |
+| bỏ `verify_zoom_outputs` trong install | 1 failed |
+| bỏ cổng `--contract` chỉ-test | 1 failed |
+| bỏ cổng backup-đã-mang-bản-lắp | 1 failed |
+
+Không chạy lại Unity thật trong vòng này (đổi chỉ thêm cổng chặn, không đổi byte lắp).

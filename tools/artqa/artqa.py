@@ -28,28 +28,6 @@ MIN_OPAQUE_RATIO = 0.01
 FRAME_DURATION_MS = 100
 LIGHT = (245, 242, 235, 255)
 DARK = (28, 32, 43, 255)
-REQUIRED_ASSET_NAMES = (
-    "hu_anthan_10f_chroma.png",
-    "hud_hp_chakra_4_chroma.png",
-    "iruka_portrait_chroma.png",
-    "master_hoc_vien_x4_chroma.png",
-    "master_iruka_x4_chroma.png",
-    "master_soi_rung_x4_chroma.png",
-    "player_cast_3f_chroma.png",
-    "player_hit_death_getup_3f_chroma.png",
-    "player_idle_3f_chroma.png",
-    "player_melee_4f_chroma.png",
-    "player_run_4f_chroma.png",
-    "skill_icons_cloud_4_chroma.png",
-    "skill_icons_leaf_4_chroma.png",
-    "skill_icons_mist_4_chroma.png",
-    "skill_icons_sand_4_chroma.png",
-    "skill_icons_stone_4_chroma.png",
-    "wolf_hit_death_2f_chroma.png",
-    "wolf_idle_2f_chroma.png",
-    "wolf_pounce_2f_chroma.png",
-    "wolf_run_4f_chroma.png",
-)
 REQUIRED_EVIDENCE = ("alpha", "crop_report", "contact_sheet", "animation_preview")
 
 
@@ -499,6 +477,21 @@ def _path_under(path: Path, root: Path) -> bool:
     return True
 
 
+def _resolve_source_asset(source_root: Path, name: str) -> Path | None:
+    """Chỉ nhận một tên file phẳng, rồi chuẩn hoá nó dưới source_root.
+
+    Review là dữ liệu có thể bị sửa tay, nên không cho nó biến ``asset`` thành
+    đường dẫn tuyệt đối, đường dẫn con, hoặc phép đi ngược thư mục.  ``resolve``
+    vẫn là lớp phòng vệ cuối nếu hệ thống có symlink bất thường.
+    """
+    candidate = Path(name)
+    if (candidate.is_absolute() or "/" in name or "\\" in name
+            or name in (".", "..") or ".." in candidate.parts):
+        return None
+    resolved = (source_root / candidate).resolve()
+    return resolved if _path_under(resolved, source_root) else None
+
+
 def _evidence_filename(asset_name: str, kind: str) -> str:
     stem = Path(asset_name).stem.replace("_chroma", "")
     return {
@@ -626,7 +619,7 @@ def _verify_review_gate(review_path: Path) -> tuple[bool, list[str]]:
     source_root_value = document.get("source_root")
     if not isinstance(source_root_value, str) or not source_root_value:
         return False, ["source_root_invalid"]
-    source_root = Path(source_root_value)
+    source_root = Path(source_root_value).resolve()
     if not source_root.is_dir():
         issues.append("source_root_invalid")
     qa_root = source_root / "qa"
@@ -636,9 +629,15 @@ def _verify_review_gate(review_path: Path) -> tuple[bool, list[str]]:
     if not isinstance(assets, list):
         return False, issues + ["required_assets_missing"]
     names = [asset.get("asset") if isinstance(asset, dict) and isinstance(asset.get("asset"), str) else None for asset in assets]
-    if len(assets) != len(names) or len(names) != len(set(names)) or tuple(sorted(name for name in names if name is not None)) != tuple(sorted(REQUIRED_ASSET_NAMES)):
-        issues.append("exact_required_assets_mismatch")
+    # Gate phải kiểm bằng chứng của đúng tập ảnh review đưa vào, không khóa vào 20
+    # tên Vertical Slice V1. Đợt 4 thay run thành 5 khung và sẽ có các lô độc lập.
+    # Tuy vậy một review rỗng, tên thiếu hoặc lặp vẫn không được qua cổng.
+    if not assets:
+        issues.append("required_assets_missing")
+    elif any(name is None or not name for name in names) or len(names) != len(set(names)):
+        issues.append("asset_names_invalid_or_duplicate")
     seen_evidence: set[Path] = set()
+    seen_sources: list[Path] = []
     actual_raw_pass = 0
     actual_raw_fail = 0
     for asset in assets:
@@ -654,10 +653,17 @@ def _verify_review_gate(review_path: Path) -> tuple[bool, list[str]]:
             issues.append(f"asset_not_required:{name}")
         if asset.get("status") != "PASS":
             issues.append(f"required_asset_not_pass:{name}")
-        source = source_root / name
+        source = _resolve_source_asset(source_root, name)
+        if source is None:
+            issues.append(f"asset_path_invalid:{name}")
+            continue
         if not source.is_file():
             issues.append(f"source_file_missing:{name}")
             continue
+        if any(source.samefile(previous) for previous in seen_sources):
+            issues.append(f"source_alias_duplicate:{name}")
+        else:
+            seen_sources.append(source)
         if asset.get("source_sha256") != sha256(source):
             issues.append(f"source_sha256_mismatch:{name}")
         try:

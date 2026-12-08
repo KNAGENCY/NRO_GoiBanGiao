@@ -488,10 +488,15 @@ def install(
     print("UI-DOT4-INSTALLED count=15")
 
 
-def rollback(unity_root: Path, backup_root: Path) -> None:
+def rollback(unity_root: Path, backup_root: Path, staging_root: Path) -> None:
     backup = verify_backup(unity_root, backup_root)
     records = {item["relative_path"]: item for item in backup["files"]}
     allowed = {relative: {item["sha256"]} for relative, item in records.items()}
+    # Install chết giữa chừng (chưa ghi installation-manifest) để lại vài file bản staged: vẫn là trạng thái đã biết.
+    for relative in allowed:
+        staged = staging_root / Path(relative)
+        if staged.is_file():
+            allowed[relative].add(sha256(staged))
     installed_path = backup_root / "installation-manifest.json"
     if installed_path.is_file():
         try:
@@ -552,7 +557,7 @@ def main() -> int:
                 contract,
             )
         elif args.action == "rollback":
-            rollback(args.unity_root, args.backup_root)
+            rollback(args.unity_root, args.backup_root, args.staging_root)
         else:
             verify_zoom_outputs(args.source_root, args.zoom_root, contract)
             verify_staging(args.staging_root, args.zoom_root, contract)

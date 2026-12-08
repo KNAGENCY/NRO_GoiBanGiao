@@ -346,3 +346,18 @@ Sau sửa: `31 passed`. Thêm `test_install_va_rollback_lap_lai_van_dung` khóa 
 | bỏ cổng backup-đã-mang-bản-lắp | 1 failed |
 
 Không chạy lại Unity thật trong vòng này (đổi chỉ thêm cổng chặn, không đổi byte lắp).
+
+## Review round 3/5 — rollback cứu được install bị gián đoạn (08/12/2026)
+
+Người soát: agent Claude `sonnet` độc lập, chỉ đọc (người viết bản sửa vòng 2 là `opus`).
+Đường ghi đè ảnh lạ được xác nhận đã bịt; `guard_targets` kiểm cả 15 file trước file đầu tiên.
+
+| # | Mức | Phát hiện | Xử lý |
+|---|---|---|---|
+| 1 | Quan trọng | Install chết sau vài file (chưa ghi `installation-manifest.json`) → rollback chỉ nhận SHA backup → `UI-DOT4-TARGET-UNKNOWN`, Unity kẹt nửa cũ nửa mới | Sửa: rollback nhận thêm SHA bản staged (trạng thái đã biết do chính công cụ chép) |
+| 2 | Nhỏ | Backup chết giữa chừng → lần sau `UI-DOT4-BACKUP-UNTRACKED`, phải xoá tay | Giữ: fail-closed, không mất dữ liệu |
+| 3 | Nhỏ | `--test-mode` chỉ là cờ dòng lệnh, cố ý gõ thì giả được state | Giữ: rào chống nhầm, không phải ranh giới bảo mật (máy cá nhân) |
+| 4 | Nhỏ | Khe thời gian giữa `guard_targets` và `copy2` | Giữ: khó xảy ra, Editor đã được kiểm idle ngay trước |
+
+RED: `1 failed, 31 passed` (`test_rollback_cuu_duoc_install_bi_gian_doan`). GREEN: `32 passed`.
+Mutation: bỏ dòng thêm SHA staged vào `allowed` → `1 failed`; hoàn nguyên → `32 passed`.

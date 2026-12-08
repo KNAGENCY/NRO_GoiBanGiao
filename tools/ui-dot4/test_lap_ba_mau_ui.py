@@ -655,3 +655,25 @@ def test_install_tu_choi_khi_unity_dang_play(tmp_path: Path) -> None:
     assert result.returncode == 2
     assert "UI-DOT4-UNITY-PLAYING" in result.stdout
     assert before == _snapshot(fx["unity"])
+
+
+# --- Review round 3/5: rollback phải cứu được install bị gián đoạn ---
+
+
+def test_rollback_cuu_duoc_install_bi_gian_doan(tmp_path: Path) -> None:
+    """Install chết sau vài file, chưa kịp ghi installation-manifest: rollback vẫn phải về đúng byte gốc."""
+    fx = _fixture(tmp_path)
+    original = _snapshot(fx["unity"])
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    for relative in (
+        "Assets/Resources/res/x2/mainimage/myTexture2dpanel.png",
+        "Assets/Resources/res/x3/mainimage/btn0mid.png",
+    ):
+        (fx["unity"] / relative).write_bytes((fx["staging"] / relative).read_bytes())
+    assert not (fx["backup"] / "installation-manifest.json").exists()
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert original == _snapshot(fx["unity"])

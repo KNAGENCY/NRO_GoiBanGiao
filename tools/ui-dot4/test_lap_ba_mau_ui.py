@@ -729,3 +729,20 @@ def test_rollback_van_chay_khi_anh_nguon_da_doi(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert original == _snapshot(fx["unity"])
+
+
+def test_rollback_van_chay_khi_thu_muc_zoom_mat(tmp_path: Path) -> None:
+    """Review round 5/5: zoom thiếu/hỏng chỉ làm staging mất tin cậy, không được làm rollback văng lỗi."""
+    import shutil
+
+    fx = _fixture(tmp_path)
+    original = _snapshot(fx["unity"])
+    assert _run(fx, "stage").returncode == 0
+    assert _run(fx, "backup").returncode == 0
+    assert _run(fx, "install").returncode == 0
+    shutil.rmtree(fx["zoom"] / "x2")
+
+    result = _run(fx, "rollback")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert original == _snapshot(fx["unity"])

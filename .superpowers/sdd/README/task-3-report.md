@@ -383,3 +383,21 @@ RED: `3 failed, 32 passed` (staging trỏ vào Unity, staging sửa tay, rollbac
 GREEN: `35 passed`. Mutation: bỏ `verify_staging` trong `trusted_staging` → 1 failed; rollback
 vẫn kiểm nguồn → 1 failed. Đột biến "bỏ kiểm staging nằm trong Unity" **sống** → phân tích:
 staging đã khớp từng pixel zoom thì vị trí không quan trọng → xoá luôn đoạn kiểm thừa đó.
+
+## Review round 5/5 — vòng cuối (08/12/2026)
+
+Người soát: agent Claude `sonnet` độc lập, chỉ đọc (bản sửa vòng 4 do `opus` viết). Kết quả:
+**0 lỗi quan trọng**, 35 test xanh, không có bí mật trong diff. Xác nhận: không còn đường đè ảnh
+lạ (chỉ còn khe TOCTOU đã ghi "Giữ" ở vòng 3); luồng hợp lệ không bị chặn nhầm; bỏ
+`verify_sources` ở rollback không mở lỗ (rollback chỉ chép byte backup đã khóa SHA/cỡ/`unity_root`).
+Stage lại rồi install đè bản installed cũ bị chặn `TARGET-UNKNOWN` là đúng: phải rollback trước.
+
+| # | Mức | Phát hiện | Xử lý |
+|---|---|---|---|
+| 1 | Nhỏ | `--zoom-root` thiếu/hỏng → `verify_staging` ném `FileNotFoundError`/`UnidentifiedImageError` ngoài `PreflightError` → rollback văng traceback | Sửa: `trusted_staging` bắt thêm `OSError` (gồm `UnidentifiedImageError`) → staging mất tin cậy, rollback vẫn chạy |
+| 2 | Nhỏ | Rollback không kiểm `unity_root` của `installation-manifest.json` | Giữ: backup manifest đã khóa `unity_root`, không hậu quả |
+
+RED: `1 failed, 35 passed` (`test_rollback_van_chay_khi_thu_muc_zoom_mat`). GREEN: `36 passed`.
+(Đột biến tương đương RED: chỉ bắt `PreflightError` → test đỏ.)
+
+**Kết luận 5 vòng:** vòng 5 không còn lỗi quan trọng → đủ điều kiện gộp về mặt soát mã.

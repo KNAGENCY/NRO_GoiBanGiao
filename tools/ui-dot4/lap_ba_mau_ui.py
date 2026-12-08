@@ -492,7 +492,7 @@ def trusted_staging(staging_root: Path, zoom_root: Path, contract: dict) -> bool
     """Staging chỉ là 'trạng thái đã biết' khi khớp từng pixel với zoom (trỏ nhầm vào Unity có ảnh lạ thì trượt)."""
     try:
         verify_staging(staging_root, zoom_root, contract)
-    except PreflightError:
+    except (PreflightError, OSError):  # OSError gồm cả file zoom thiếu và PIL.UnidentifiedImageError
         return False
     return True
 

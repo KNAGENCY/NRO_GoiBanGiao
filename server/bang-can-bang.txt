@@ -1,4 +1,4 @@
-BANG CAN BANG - the he kho noi dung 1 - 03/09/2026
+BANG CAN BANG - the he kho noi dung 1 - 08/12/2026
 ==============================================================================
 
 Bang nay do ra tu chinh so lieu trong server/kho-noi-dung/*.yaml.

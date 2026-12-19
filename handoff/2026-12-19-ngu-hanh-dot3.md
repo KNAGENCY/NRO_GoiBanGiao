@@ -1,5 +1,23 @@
 # Ngũ Hành Nhẫn Giả · Bàn giao Đợt 3
 
+## Sửa vân đất sau góp ý ngày 19/12
+
+Thay ba tile có cụm rễ, cụm đá và sọc lớn bằng cùng một chất đất nâu son. Tấm vân vẽ liền bằng ImageGen được cắt thành ba mẫu, pha vân từ tile 1 rồi nối vết nứt và chuyển sắc ở mép. Sỏi nhỏ rải lệch, còn các mảng sáng tối lẫn vào lòng đất. Hai nền đã duyệt giữ nguyên từng byte.
+
+| Ảnh cập nhật | Cỡ | Số lần làm lại trong lượt sửa |
+|---|---:|---:|
+| `tile_dat_van_2_x4.png` | 96 × 96 RGBA | 3 |
+| `tile_dat_van_3_x4.png` | 96 × 96 RGBA | 3 |
+| `tile_dat_van_4_x4.png` | 96 × 96 RGBA | 3 |
+| [`xem-truoc.png`](../docs/my-thuat/anh-nguon/dot3/xem-truoc.png) | 1280 × 720 RGB | Cập nhật theo lượt kiểm tile |
+
+- Đã xem từng tile và cảnh thu 50% (640 × 360). Ở cỡ này đất nhìn liền, không thấy lưới ô. Cảnh ghép dùng tile 48 px, trộn ngẫu nhiên với seed `20261219`, có 25/30/27/30 ô theo thứ tự tile 1–4 và 52 ô lật ngang. Phần cảnh trên đất, từ hàng 0 đến 529, giữ nguyên từng pixel.
+- Ba tile mới có alpha 255 toàn ảnh. Cả 32 mối ở x4 khớp từng pixel theo chiều gốc. Ở x2, sai lệch RGB trung bình lớn nhất của một mối theo chiều gốc là 3,40/255. Khi trộn ô lật, mối trên và dưới có thể lệch 10,52/255 do vân mép bất đối xứng của mẫu. Các sai lệch đó không tạo thành đường lưới nhìn thấy trong cảnh thu 50%. Phép kiểm mép bắt được cả khi cố tình đổi một điểm ảnh.
+- `python3 -B tools/map-lang-la/do-map.py --khong-anh docs/my-thuat/anh-nguon/dot3/xem-truoc.png` đo **37,7% đất phẳng** (mục tiêu ≤40%) trên cảnh hoàn chỉnh. Bản ráp cùng vị trí chỉ dùng tile và hàng cỏ đo **79,5%**. Cảnh hoàn chỉnh thêm độ tối mượt theo độ sâu trên cả mảng đất, theo hướng xử lý của [công cụ đất sâu cũ](../tools/map-lang-la/lam-dat-sau-co-chieu-sau.py). Độ sáng chuyển liên tục từ mặt cỏ xuống sâu và hơi uốn theo chiều ngang. Khi lắp vào game, cần dựng lớp sáng tối tương đương rồi chụp và đo lại.
+- Để dựng lại sáng tối trong bản xem, đặt `d = (y - 530) / 189` với tọa độ ảnh 1280 × 720. Nhân RGB của đất với `1 - 0.424 * clip(2 * (d - 0.5 + 0.11 * cos(x/154 + 1.65*d) + 0.05 * sin(x/67 + 2.8*d)), -1.13, 1.13)`, chặn RGB trong khoảng 0–255 rồi phủ hàng cỏ.
+
+## Bản bàn giao trước lượt sửa đất
+
 Năm ảnh mới và [cảnh ghép thử map 1](../docs/my-thuat/anh-nguon/dot3/xem-truoc.png) theo [brief](../plans/2026-12-19-ngu-hanh-dot3.md). Tạo bằng ImageGen, chỉnh cỡ, màu nối và mép bằng xử lý raster. Mỗi ảnh nguồn sinh một lượt. Số bên dưới tính số lần chỉnh lại sau ảnh xuất đầu tiên.
 
 | Ảnh | Cỡ · khung | Lượt làm lại | Kết quả |

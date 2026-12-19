@@ -8,7 +8,7 @@
 > một bản vá, một phát hiện lỗi) thì **phải cập nhật file này ngay** rồi mới commit.
 > Cách cập nhật xem mục [11. Quy ước cập nhật](#11-quy-ước-cập-nhật-file-này).
 
-**Cập nhật lần cuối:** 19/12/2026 — Nhánh `ngu-hanh-nhan-gia` có năm ảnh Đợt 3 của **Ngũ Hành Nhẫn Giả**. Vách núi tự nhiên và làng xa rộng 2.976 px. Cảnh ghép thử đo đất phẳng 39,8%. Xem [nhật ký Đợt 3](handoff/2026-12-19-ngu-hanh-dot3.md) và [bản xem map 1](docs/my-thuat/anh-nguon/dot3/xem-truoc.png).
+**Cập nhật lần cuối:** 19/12/2026 — **Ngũ Hành Nhẫn Giả** sửa ba tile đất Đợt 3 trên nhánh `ngu-hanh-nhan-gia`. Cảnh ghép trộn tile 1–4, có lật ngang và chuyển sáng tối theo độ sâu. Ở cỡ thu 50% không thấy lưới ô. Đất phẳng đo 37,7% trên cảnh ghép, còn kiểm lại trong game. Xem [bàn giao Đợt 3](handoff/2026-12-19-ngu-hanh-dot3.md) và [bản xem map 1](docs/my-thuat/anh-nguon/dot3/xem-truoc.png).
 
 **Trước đó:** 22/10/2026 (**Đẩy lên GitHub để nhiều người cùng làm — repo CÔNG KHAI theo quyết định chủ dự án**: [https://github.com/KNAGENCY/NRO_GoiBanGiao](https://github.com/KNAGENCY/NRO_GoiBanGiao); thêm `README.md` (đọc gì trước, thứ gì KHÔNG có trong repo, luật nhánh + PR). Kiểm 04/10: code nền 9/9 gói test xanh nhưng **chưa phải chỉ còn lắp ảnh** — xem dòng đầu §5.)
 
@@ -135,6 +135,7 @@ Mỗi kế hoạch đều đi qua: thiết kế → kế hoạch → thi công t
 
 | # | Kế hoạch | Kết quả | Commit gộp |
 |---|---|---|---|
+| — | **Sửa vân đất Đợt 3 — 19/12/2026** | Vẽ lại ba tile đất cùng chất liệu với mẫu. Cảnh ghép trộn bốn tile, có lật và chuyển độ sáng theo độ sâu, đo đất phẳng 37,7%. | Cùng commit với [bản xem đã sửa](docs/my-thuat/anh-nguon/dot3/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, Đợt 3 — 19/12/2026** | Hoàn thành hai nền map 1 rộng 2.976 px và ba tile lòng đất. Bản ghép 1.280 × 720 đo đất phẳng 39,8%. | Cùng commit với [bản xem Đợt 3](docs/my-thuat/anh-nguon/dot3/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, Đợt 2 — 19/12/2026** | 11 ảnh theo mẫu Đợt 1 đã duyệt, nút 3 lát ghép thử nhiều cỡ, ba khung động tác chưa lắp vào client. | Cùng commit với [bản xem Đợt 2](docs/my-thuat/anh-nguon/dot2/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, mẫu Đợt 1 — 19/12/2026** | 8 ảnh mẫu đã qua kiểm. Hai dải đứng/kết ấn đã đổi phù hiệu và trang phục, dải chạy 5 khung, một tile đất, ba mẫu UI. Đã chuẩn bị 15 lát UI và soi cả bộ trên hai nền. | Cùng commit với [ảnh xem trước](docs/my-thuat/anh-nguon/dot1-mau/xem-truoc.png) trên `ngu-hanh-nhan-gia`. |
@@ -937,3 +938,4 @@ Commit riêng cho việc cập nhật tài liệu thì dùng tiền tố `docs:`
 | 19/12/2026 | Sửa mẫu Đợt 1 theo góp ý: tile đất rõ vân và kín mép 3 × 3, HUD có vân gỗ và rãnh tối, popup và nút ghép liền. Chuẩn bị lại 15 lát UI, kiểm thử 36/36, chưa lắp Unity. |
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 2: tạo bảy mẫu UI, ba khung động tác, chân dung, icon ứng dụng và phi tiêu. Thử nút ở bốn độ rộng và ba mức zoom, kiểm dải 2/2. Còn nghiệm thu trong Unity. |
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 3: thay thiết kế nền vách bằng địa hình tự nhiên, vẽ làng xa và ba tile đất. Hai nền 2.976 px, bản xem 1.280 × 720 đo đất phẳng 39,8%. Chưa lắp client. |
+| 19/12/2026 | Sửa vân đất Đợt 3: bỏ cụm họa tiết lớn, trộn ngẫu nhiên tile 1–4 và thêm chuyển sáng tối theo độ sâu. Cảnh ghép thu 50% nhìn liền, đo đất phẳng 37,7%. Còn kiểm trong client. |

@@ -8,7 +8,7 @@
 > một bản vá, một phát hiện lỗi) thì **phải cập nhật file này ngay** rồi mới commit.
 > Cách cập nhật xem mục [11. Quy ước cập nhật](#11-quy-ước-cập-nhật-file-này).
 
-**Cập nhật lần cuối:** 19/12/2026 — **Ngũ Hành Nhẫn Giả** sửa ba tile đất Đợt 3 trên nhánh `ngu-hanh-nhan-gia`. Cảnh ghép trộn tile 1–4, có lật ngang và chuyển sáng tối theo độ sâu. Ở cỡ thu 50% không thấy lưới ô. Đất phẳng đo 37,7% trên cảnh ghép, còn kiểm lại trong game. Xem [bàn giao Đợt 3](handoff/2026-12-19-ngu-hanh-dot3.md) và [bản xem map 1](docs/my-thuat/anh-nguon/dot3/xem-truoc.png).
+**Cập nhật lần cuối:** 19/12/2026 — **Ngũ Hành Nhẫn Giả** có ảnh toàn thân và chân dung Thầy Huấn Luyện Mộc Sư Phụ trên nhánh `ngu-hanh-nhan-gia`. Bản xem đặt thầy cạnh người chơi cùng tỉ lệ và mốc chân. Còn ghép vào slot NPC map 1 và kiểm trong game. Xem [bàn giao](handoff/2026-12-19-ngu-hanh-thay-huan-luyen.md) và [bản xem](docs/my-thuat/anh-nguon/npc-thay-huan-luyen/xem-truoc.png).
 
 **Trước đó:** 22/10/2026 (**Đẩy lên GitHub để nhiều người cùng làm — repo CÔNG KHAI theo quyết định chủ dự án**: [https://github.com/KNAGENCY/NRO_GoiBanGiao](https://github.com/KNAGENCY/NRO_GoiBanGiao); thêm `README.md` (đọc gì trước, thứ gì KHÔNG có trong repo, luật nhánh + PR). Kiểm 04/10: code nền 9/9 gói test xanh nhưng **chưa phải chỉ còn lắp ảnh** — xem dòng đầu §5.)
 
@@ -135,6 +135,7 @@ Mỗi kế hoạch đều đi qua: thiết kế → kế hoạch → thi công t
 
 | # | Kế hoạch | Kết quả | Commit gộp |
 |---|---|---|---|
+| — | **Thầy Huấn Luyện Mộc Sư Phụ — 19/12/2026** | Hai PNG 1.254 × 1.254, một khung toàn thân và một chân dung. Hai đế giày chạm cùng hàng đáy. Bản xem trên nền sáng và tối có thước người chơi. | Cùng commit với [bản xem Thầy Huấn Luyện](docs/my-thuat/anh-nguon/npc-thay-huan-luyen/xem-truoc.png). |
 | — | **Sửa vân đất Đợt 3 — 19/12/2026** | Vẽ lại ba tile đất cùng chất liệu với mẫu. Cảnh ghép trộn bốn tile, có lật và chuyển độ sáng theo độ sâu, đo đất phẳng 37,7%. | Cùng commit với [bản xem đã sửa](docs/my-thuat/anh-nguon/dot3/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, Đợt 3 — 19/12/2026** | Hoàn thành hai nền map 1 rộng 2.976 px và ba tile lòng đất. Bản ghép 1.280 × 720 đo đất phẳng 39,8%. | Cùng commit với [bản xem Đợt 3](docs/my-thuat/anh-nguon/dot3/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, Đợt 2 — 19/12/2026** | 11 ảnh theo mẫu Đợt 1 đã duyệt, nút 3 lát ghép thử nhiều cỡ, ba khung động tác chưa lắp vào client. | Cùng commit với [bản xem Đợt 2](docs/my-thuat/anh-nguon/dot2/xem-truoc.png). |
@@ -204,6 +205,8 @@ CÓ DẤU). 12 test byte-chính-xác, 3/3 đột biến bị giết. **Chưa n�
 **Ngũ Hành Nhẫn Giả trên nhánh `ngu-hanh-nhan-gia`:** Chủ dự án đã duyệt mẫu Đợt 1. Đủ 11 ảnh Đợt 2 để duyệt trên hai nền. Còn lắp và kiểm trong Unity trên máy có client.
 
 **Map 1, bản Đợt 3:** hai nền thay thế và bộ tile có vân đã có trong repo. Cần nhập vào client để thay nền map 1 và đo lại trong game. Xem [handoff](handoff/2026-12-19-ngu-hanh-dot3.md).
+
+**NPC huấn luyện map 1:** đã có hình Mộc Sư Phụ. Còn cắt mảnh theo mốc cằm và chân, ghép vào slot NPC và kiểm cỡ đứng cùng chân dung thoại trong game. Xem [bàn giao Thầy Huấn Luyện](handoff/2026-12-19-ngu-hanh-thay-huan-luyen.md).
 
 Xếp theo thứ tự nên làm:
 
@@ -939,3 +942,4 @@ Commit riêng cho việc cập nhật tài liệu thì dùng tiền tố `docs:`
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 2: tạo bảy mẫu UI, ba khung động tác, chân dung, icon ứng dụng và phi tiêu. Thử nút ở bốn độ rộng và ba mức zoom, kiểm dải 2/2. Còn nghiệm thu trong Unity. |
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 3: thay thiết kế nền vách bằng địa hình tự nhiên, vẽ làng xa và ba tile đất. Hai nền 2.976 px, bản xem 1.280 × 720 đo đất phẳng 39,8%. Chưa lắp client. |
 | 19/12/2026 | Sửa vân đất Đợt 3: bỏ cụm họa tiết lớn, trộn ngẫu nhiên tile 1–4 và thêm chuyển sáng tối theo độ sâu. Cảnh ghép thu 50% nhìn liền, đo đất phẳng 37,7%. Còn kiểm trong client. |
+| 19/12/2026 | Vẽ Thầy Huấn Luyện Mộc Sư Phụ: hình đứng và chân dung, đo hai đế cùng hàng đáy, xem cạnh người chơi trên hai nền. Còn ghép slot huấn luyện và kiểm trong game. |

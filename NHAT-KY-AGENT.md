@@ -5,7 +5,7 @@
 > Ai vào cũng đọc khối này trước. **Xong việc thì phải sửa lại khối này**, nếu không nó
 > thành thông tin cũ gây hại hơn là không có.
 
-- ⏳ **Ngũ Hành Nhẫn Giả, bộ mẫu Đợt 1:** đủ 8 ảnh và bản xem trên hai nền, đã chuẩn bị 15 lát UI. Còn lắp và chụp HUD trên máy có client Unity. Xem [handoff Đợt 1](handoff/2026-12-10-ngu-hanh-dot1-mau.md).
+- ⏳ **Ngũ Hành Nhẫn Giả, bộ mẫu Đợt 1:** đã sửa tile, HUD, lát popup và nút theo góp ý. Bản xem hai nền cho thấy khung và nút hoàn chỉnh. Đã chuẩn bị lại 15 lát UI. Còn lắp và chụp HUD trên máy có client Unity. Xem [handoff Đợt 1](handoff/2026-12-10-ngu-hanh-dot1-mau.md).
 - ⏳ **Task 3 UI Đợt 4 đã lắp thử trên `dot-4-thi-cong`, còn BLOCKED bằng chứng HUD:** backup 15/15; cài đúng 15 PNG x2–x4; 5/5 test + mutation; Game View thật PASS popup/button. Máy chủ mất kết nối nên chưa vào HUD để kiểm HP/chakra/anchor; không đoán credential. `Small27083/27084` và asset-lock không đổi. Report: `.superpowers/sdd/README/task-3-report.md`.
 - ✅ **Đợt 4 Bước 0 phía repo ĐÃ XONG trên nhánh `dot-4-thi-cong`**: D1 theo 09; C1 vẽ lại run 5 khung + hit; `kich-thuoc-anh.json` thêm 216 tên/cỡ canonical (tổng 907); gate nhận lô mới, closure chặn đầu C1 lệch quá ±5 %. Bước 0 không tạo/lắp ảnh và không đổi asset-lock/`D:\NRO_Project`; ba mẫu UI về sau đã tạo ở Task 2 nhưng vẫn chưa được lắp.
 
@@ -149,3 +149,4 @@
 | 07/12/2026 | Claude | **Lưu việc dở Task 3 UI Đợt 4 (review fix round 1/5, của Codex 08/09)**: `tools/ui-dot4/lap_ba_mau_ui.py` khoá fail-open (envelope MCP, 4 cờ Unity, `--unity-state-file` chỉ cho `--test-mode`, so từng pixel zoom/staging, ghim `unity_root` trong manifest, `verify_installation`, lệnh `rollback`) + test + báo cáo. pytest `tools/ui-dot4` 23/23 xanh; chưa chạy lại trên Unity thật. | `dot-4-thi-cong` | Nhánh vẫn chưa gộp `main`. |
 | 19/12/2026 | Codex gpt-6.2-sol | **Ngũ Hành Nhẫn Giả, mẫu Đợt 1:** phù hiệu Tùng Hoả 512 × 512 RGBA, làm lại 1 lần, 0 pixel tím có alpha, có ảnh ghép nền tối và sáng. | `ngu-hanh-nhan-gia` / cùng commit với ảnh | Thiếu hai dải gốc và bộ ba UI Đợt 4. Dừng ở ảnh đứng. Chưa lắp Unity. |
 | 19/12/2026 | Codex gpt-6.2-sol | **Ngũ Hành Nhẫn Giả, mẫu Đợt 1:** hoàn tất 8 ảnh và bản xem hai nền, chuẩn bị 15 lát UI, 36/36 kiểm thử. | `ngu-hanh-nhan-gia` / cùng commit với bộ mẫu | Chưa lắp Unity hoặc chụp HUD. |
+| 19/12/2026 | Codex | **Sửa mẫu Đợt 1 theo góp ý:** vẽ lại tile và chất liệu HUD, cắt lại 8 lát popup và 3 mảnh nút, dựng bản xem ghép hoàn chỉnh trên hai nền. | `ngu-hanh-nhan-gia` / cùng commit với bộ ảnh sửa | PASS 36/36 kiểm thử UI, chuẩn bị 15 lát. Còn kiểm Unity. |

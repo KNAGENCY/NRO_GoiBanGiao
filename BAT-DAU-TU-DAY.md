@@ -8,7 +8,7 @@
 > một bản vá, một phát hiện lỗi) thì **phải cập nhật file này ngay** rồi mới commit.
 > Cách cập nhật xem mục [11. Quy ước cập nhật](#11-quy-ước-cập-nhật-file-này).
 
-**Cập nhật lần cuối:** 19/12/2026 — Nhánh `ngu-hanh-nhan-gia` có đủ 8 ảnh mẫu Đợt 1 cho game ninja tự sáng tác **Ngũ Hành Nhẫn Giả**. Đã chuẩn bị 15 lát UI, còn kiểm trong Unity. Xem [nhật ký kiểm ảnh](handoff/2026-12-10-ngu-hanh-dot1-mau.md).
+**Cập nhật lần cuối:** 19/12/2026 — Nhánh `ngu-hanh-nhan-gia` có bản sửa mẫu Đợt 1 của **Ngũ Hành Nhẫn Giả**. Tile đất rõ vân, HUD có chất liệu, popup và nút ghép liền trong bản xem. Đã chuẩn bị lại 15 lát UI, còn kiểm trong Unity. Xem [nhật ký kiểm ảnh](handoff/2026-12-10-ngu-hanh-dot1-mau.md).
 
 **Trước đó:** 22/10/2026 (**Đẩy lên GitHub để nhiều người cùng làm — repo CÔNG KHAI theo quyết định chủ dự án**: [https://github.com/KNAGENCY/NRO_GoiBanGiao](https://github.com/KNAGENCY/NRO_GoiBanGiao); thêm `README.md` (đọc gì trước, thứ gì KHÔNG có trong repo, luật nhánh + PR). Kiểm 04/10: code nền 9/9 gói test xanh nhưng **chưa phải chỉ còn lắp ảnh** — xem dòng đầu §5.)
 
@@ -482,6 +482,7 @@ Xếp theo thứ tự nên làm:
 
 ### Về ảnh khoá màu (chroma) — 06/09
 
+- **Đếm đủ lát UI vẫn có thể ghép vỡ.** Mẫu Đợt 1 ban đầu qua bước chuẩn bị 15 lát, nhưng khi ghép thành hình thì popup lệch góc, nút hở hai khe. Phải ghép và mở ảnh nguyên khung. Kiểm tile bằng cách xem 3 × 3 để thấy cả độ rõ vân lẫn chỗ nối.
 - **Sau khi thu ảnh vẫn phải soi lại mép.** Mẫu phù hiệu đã qua tách alpha nhưng lần đo sau khi thu còn 108 pixel chroma có alpha. Khử ám tím dọc mép và đo lại về 0, sau đó mở bản ghép trên hai nền để kiểm đường viền.
 - **Clone hai nhánh vẫn có thể thiếu ảnh gốc.** `docs/my-thuat/anh-nguon/` bị Git bỏ qua. Ca thay phù hiệu Đợt 1 cần đúng dải nguồn để giữ hình học ngoài vùng sửa. Kiểm tệp nguồn trên đĩa trước khi bắt đầu từng ảnh.
 - **Tách nền chỉ flood từ MÉP ảnh thì khe kín không bao giờ sạch.** `artqa.extract_alpha` lan từ viền vào;
@@ -929,3 +930,4 @@ Commit riêng cho việc cập nhật tài liệu thì dùng tiền tố `docs:`
 | 08/09/2026 | **Task 3 UI Đợt 4 lắp Unity:** preflight MCP đúng project/idle; backup 15/15; sinh 12 zoom và cài đúng 15 PNG x2–x4; 5/5 test + mutation backup. Screenshot Game View thật PASS popup/button, nhưng HUD sau login BLOCKED vì máy chủ không hoạt động; không dùng production credential. `Small27083/27084` và asset-lock không đổi. |
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 1: tạo phù hiệu Tùng Hoả, làm lại 1 lần để đúng 3 lá kim, kiểm alpha và mép trên hai nền. Dừng tại ảnh đứng vì thiếu dải nguồn. Xem [handoff](handoff/2026-12-10-ngu-hanh-dot1-mau.md). |
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 1: đã nhận nguồn riêng tư, hoàn tất 8 ảnh mẫu, soi hai nền và chuẩn bị 15 lát UI. Kiểm thử bộ đóng gói UI 36/36. Còn lắp và chụp HUD sau đăng nhập trên máy có dự án Unity. |
+| 19/12/2026 | Sửa mẫu Đợt 1 theo góp ý: tile đất rõ vân và kín mép 3 × 3, HUD có vân gỗ và rãnh tối, popup và nút ghép liền. Chuẩn bị lại 15 lát UI, kiểm thử 36/36, chưa lắp Unity. |

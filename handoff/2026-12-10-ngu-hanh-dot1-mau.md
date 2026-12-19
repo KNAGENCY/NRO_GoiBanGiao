@@ -1,5 +1,23 @@
 # Ngũ Hành Nhẫn Giả — mẫu Đợt 1, 19/12/2026
 
+## Bản sửa theo góp ý
+
+Mỗi ảnh dưới đây được sửa một lượt. Cả năm đạt ở lượt đó, không cần thử lại.
+
+| Ảnh | Thay đổi và kết quả kiểm |
+|---|---|
+| `tile_dat_van_1_x4.png` | Vẽ lại sỏi, vết nứt, mảng đất sáng tối. Cỡ 96 × 96. Độ lệch chuẩn độ sáng tăng 3,41 → 10,47, độ sáng trung bình 74,03 → 74,04. Hai cặp mép khớp từng pixel. Soi bản ghép 3 × 3 ở cỡ gốc và phóng đôi, không thấy đường nối. |
+| `ui_hud_khung_trai_x4.png` | Thêm vân gỗ, viền đồng và ô chân dung tối, thêm rãnh tối có bóng và viền cho thanh trên. Vị trí, alpha, rãnh dưới và vùng ngoài hai ô sửa khớp ảnh trước. Cỡ 620 × 164. |
+| `ui_khung_popup_9o_x4.png` | Ghép nguồn cũ thấy góc không nối với mép. Dựng một khung liền với lòng kem `#FFE5C7` rồi cắt lại 8 ô 40 × 40 theo thứ tự client. Phần mềm điền ô giữa. Cả 4 đường ghép ở 3 kích thước khớp từng pixel tại x4. |
+| `ui_nut_thuong_3manh_x4.png` | Ghép nguồn cũ thấy hai khe xuyên alpha. Đắp liền hai đầu theo dải màu giữa và giữ nút ở hàng y30–65. Cắt đúng 3 mảnh 40 × 96. Ghép 4 độ rộng không hở. |
+| [`xem-truoc.png`](../docs/my-thuat/anh-nguon/dot1-mau/xem-truoc.png) | Cỡ 1600 × 1526. Mỗi nền hiển thị tile 3 × 3, popup đủ khung và nút liền mảnh. Đối chiếu từng pixel các vùng xem với PNG nguồn đã ghép. |
+
+- Vẽ lại đất và chất liệu HUD bằng ImageGen, sau đó căn vị trí và alpha đúng mẫu. Soi các PNG đã sửa trên hai nền, không thấy hoa văn xoáy lá hay chi tiết nguyên tác.
+- Kiểm thử UI có sẵn `36 passed`. Bước chuẩn bị trả `UI-DOT4-STAGED count=15`. Ba thử nghiệm cố tình làm sai mép tile, đường ghép popup và tâm nút đều bị chặn.
+- Bản x2/x3 từ công cụ hiện tại ghép thành khung liền và còn vệt kem mảnh ở lòng popup do thu phóng cả dải. Bản xem x4 không có vệt này. Chưa xác nhận trong Unity vì bản repo thiếu dự án client.
+
+## Lần giao ban đầu
+
 Đợt 1 tiếp tục sau khi nhận được bộ ảnh nguồn riêng tư. Tên game dùng theo đề bài ngày 19/12. Codex chạy `gpt-6.2-sol`, tạo ảnh bằng công cụ ImageGen tích hợp.
 
 | Ảnh | Cỡ và số khung | Số lần làm lại | Kết quả |

@@ -8,7 +8,7 @@
 > một bản vá, một phát hiện lỗi) thì **phải cập nhật file này ngay** rồi mới commit.
 > Cách cập nhật xem mục [11. Quy ước cập nhật](#11-quy-ước-cập-nhật-file-này).
 
-**Cập nhật lần cuối:** 19/12/2026 — Nhánh `ngu-hanh-nhan-gia` có bộ Đợt 2 của **Ngũ Hành Nhẫn Giả**, gồm bảy UI, dải động tác, chân dung, icon ứng dụng và phi tiêu. Xem [nhật ký Đợt 2](handoff/2026-12-19-ngu-hanh-dot2.md) và [bản xem trên hai nền](docs/my-thuat/anh-nguon/dot2/xem-truoc.png).
+**Cập nhật lần cuối:** 19/12/2026 — Nhánh `ngu-hanh-nhan-gia` có năm ảnh Đợt 3 của **Ngũ Hành Nhẫn Giả**. Vách núi tự nhiên và làng xa rộng 2.976 px. Cảnh ghép thử đo đất phẳng 39,8%. Xem [nhật ký Đợt 3](handoff/2026-12-19-ngu-hanh-dot3.md) và [bản xem map 1](docs/my-thuat/anh-nguon/dot3/xem-truoc.png).
 
 **Trước đó:** 22/10/2026 (**Đẩy lên GitHub để nhiều người cùng làm — repo CÔNG KHAI theo quyết định chủ dự án**: [https://github.com/KNAGENCY/NRO_GoiBanGiao](https://github.com/KNAGENCY/NRO_GoiBanGiao); thêm `README.md` (đọc gì trước, thứ gì KHÔNG có trong repo, luật nhánh + PR). Kiểm 04/10: code nền 9/9 gói test xanh nhưng **chưa phải chỉ còn lắp ảnh** — xem dòng đầu §5.)
 
@@ -135,6 +135,7 @@ Mỗi kế hoạch đều đi qua: thiết kế → kế hoạch → thi công t
 
 | # | Kế hoạch | Kết quả | Commit gộp |
 |---|---|---|---|
+| — | **Ngũ Hành Nhẫn Giả, Đợt 3 — 19/12/2026** | Hoàn thành hai nền map 1 rộng 2.976 px và ba tile lòng đất. Bản ghép 1.280 × 720 đo đất phẳng 39,8%. | Cùng commit với [bản xem Đợt 3](docs/my-thuat/anh-nguon/dot3/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, Đợt 2 — 19/12/2026** | 11 ảnh theo mẫu Đợt 1 đã duyệt, nút 3 lát ghép thử nhiều cỡ, ba khung động tác chưa lắp vào client. | Cùng commit với [bản xem Đợt 2](docs/my-thuat/anh-nguon/dot2/xem-truoc.png). |
 | — | **Ngũ Hành Nhẫn Giả, mẫu Đợt 1 — 19/12/2026** | 8 ảnh mẫu đã qua kiểm. Hai dải đứng/kết ấn đã đổi phù hiệu và trang phục, dải chạy 5 khung, một tile đất, ba mẫu UI. Đã chuẩn bị 15 lát UI và soi cả bộ trên hai nền. | Cùng commit với [ảnh xem trước](docs/my-thuat/anh-nguon/dot1-mau/xem-truoc.png) trên `ngu-hanh-nhan-gia`. |
 | — | **Xoá vệt hồng trên nhân vật (chroma còn sót) — 06/09/2026** | Chơi thử thấy chấm hồng ở khe nách/thắt lưng và dưới nút khăn trán Iruka. Đo: **293 px** màu nền còn sót trên 37 mảnh × 4 zoom (x1 11 · x2 41 · x3 85 · x4 156). **Hai tầng cùng bỏ sót:** (1) `artqa.extract_alpha` chỉ flood nền magenta **chạm mép ảnh**, nên khe KÍN trong lòng hình giữ nguyên magenta đục (alpha 255); (2) `remove_large_chroma_islands` chỉ xoá đảo ≥ 598 px — và **chú thích trong code nói đảo 586 px là "accent bông tai" là SAI**: cắt ảnh nguồn ra xem thì đó là **khe giữa dải khăn trán và tóc Iruka**. Sửa: thêm `NGUON_NHAN_VAT` (5 dải người chơi + master Iruka) dùng ngưỡng khe 8 px + vá màu đốm < 8 px; đường closure v11 cũ giữ tham số mặc định nên **bất động từng byte** (kiểm: 20/20 ảnh nguồn khác không lệch). Tự kiểm trước khi xoá: histogram cho thấy trang phục **không có tím/hồng thật** (mọi pixel tím đều có kênh lục 1–5 = viền răng cưa của nền). Kết quả: **0 px chroma** ở cả 4 mức, `part.bin` **không đổi byte** (dx/dy giữ nguyên → `versions.data`/`vsData` giữ 28), 67 ảnh đổi, mapping chỉ đổi trường sha256. Hai agent kiểm đối kháng: đạt, nhưng bắt được **2 đột biến sống** — điều phối vá lưới (test tái sinh nối mã sinh với ảnh trong repo; `artqa.chroma_mask` làm một nguồn sự thật + bảng màu ghim tay) rồi tự áp lại 3 đột biến, cả 3 đều chết. Ảnh: `docs/my-thuat/review/khe-dau-than-2026-09-05/in-game/vet-hong-truoc-sau.png`. | `main` 06/09 |
@@ -200,6 +201,8 @@ CÓ DẤU). 12 test byte-chính-xác, 3/3 đột biến bị giết. **Chưa n�
 ## 5. Còn gì chưa làm
 
 **Ngũ Hành Nhẫn Giả trên nhánh `ngu-hanh-nhan-gia`:** Chủ dự án đã duyệt mẫu Đợt 1. Đủ 11 ảnh Đợt 2 để duyệt trên hai nền. Còn lắp và kiểm trong Unity trên máy có client.
+
+**Map 1, bản Đợt 3:** hai nền thay thế và bộ tile có vân đã có trong repo. Cần nhập vào client để thay nền map 1 và đo lại trong game. Xem [handoff](handoff/2026-12-19-ngu-hanh-dot3.md).
 
 Xếp theo thứ tự nên làm:
 
@@ -933,3 +936,4 @@ Commit riêng cho việc cập nhật tài liệu thì dùng tiền tố `docs:`
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 1: đã nhận nguồn riêng tư, hoàn tất 8 ảnh mẫu, soi hai nền và chuẩn bị 15 lát UI. Kiểm thử bộ đóng gói UI 36/36. Còn lắp và chụp HUD sau đăng nhập trên máy có dự án Unity. |
 | 19/12/2026 | Sửa mẫu Đợt 1 theo góp ý: tile đất rõ vân và kín mép 3 × 3, HUD có vân gỗ và rãnh tối, popup và nút ghép liền. Chuẩn bị lại 15 lát UI, kiểm thử 36/36, chưa lắp Unity. |
 | 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 2: tạo bảy mẫu UI, ba khung động tác, chân dung, icon ứng dụng và phi tiêu. Thử nút ở bốn độ rộng và ba mức zoom, kiểm dải 2/2. Còn nghiệm thu trong Unity. |
+| 19/12/2026 | Ngũ Hành Nhẫn Giả, Đợt 3: thay thiết kế nền vách bằng địa hình tự nhiên, vẽ làng xa và ba tile đất. Hai nền 2.976 px, bản xem 1.280 × 720 đo đất phẳng 39,8%. Chưa lắp client. |
